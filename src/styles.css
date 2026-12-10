@@ -1,0 +1,114 @@
+/* Identidad B «Set de resina». Tokens de docs/v1/DESIGN.md */
+:root {
+  --ground: #1C1524; --surface: #271E31; --raised: #33283F; --soft: #2C2238; --control: #3A2E47; --nav: #15101B;
+  --text: #F4EDE4; --bright: #FFF6EC; --muted: #B9AEC6; --lilac-soft: #CFC4DA; --dim: #8C809A;
+  --cta: #FF7A57; --ink-on-die: #1E1626; --cta-ink: #1C1524;
+  --d4: #FFC145; --d6: #17A493; --d8: #F27BA3; --d10: #8C6FF0; --d12: #C3EB78; --d20: #FF6B47; --d100: #9AD8FF; --dcustom: #F4EDE4;
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Figtree Variable', 'Figtree', system-ui, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --ground: #F4F0F7; --surface: #FFFFFF; --raised: #ECE5F1; --soft: #ECE5F1; --control: #E2D9EA; --nav: #FFFFFF;
+    --text: #1C1524; --bright: #1C1524; --muted: #5E5270; --lilac-soft: #5E5270; --dim: #5E5270;
+    --cta: #D2421F; --cta-ink: #FFF6EC; --ink-on-die: #FFFFFF;
+    --d4: #9E6300; --d6: #0B7A6C; --d8: #C23A6E; --d10: #5B3FD0; --d12: #4F7D14; --d20: #D2421F; --d100: #1F74B8; --dcustom: #1C1524;
+    color-scheme: light;
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body { background: var(--ground); color: var(--text); font: 400 15px/1.45 var(--font-body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--bright); outline-offset: 2px; }
+
+.app { min-height: 100%; display: flex; flex-direction: column; }
+.main { flex: 1; padding: env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom)); }
+.screen { max-width: 480px; margin: 0 auto; padding: 16px 20px 24px; display: flex; flex-direction: column; gap: 12px; }
+
+/* Navegación: barra inferior en móvil */
+.nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; background: var(--nav); border-top: 1px solid var(--soft);
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); }
+.nav .brand { display: none; }
+.nav button { flex: 1; min-height: 56px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--dim); font-size: 12px; }
+.nav button.on { color: var(--bright); }
+
+.hd { display: flex; align-items: center; justify-content: space-between; min-height: 48px; }
+.hd h1 { font: 800 28px/1.15 var(--font-display); }
+.pill { height: 44px; padding: 0 18px; border-radius: 999px; background: var(--soft); font-weight: 600; font-size: 14px; }
+.pill:disabled { color: var(--dim); }
+
+/* Área de tirada */
+.area { background: linear-gradient(180deg, var(--raised), var(--surface)); border-radius: 24px; min-height: 200px; padding: 16px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; }
+.total { font: 800 100px/1 var(--font-display); color: var(--bright); font-variant-numeric: tabular-nums; animation: land 150ms ease-out; }
+.break { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+.modr { font: 700 22px var(--font-display); margin-left: 4px; }
+.more { font: 600 13px var(--font-body); color: var(--muted); }
+.formula { font-size: 13px; color: var(--muted); font-weight: 600; }
+.empty { color: var(--muted); }
+.tumble { display: flex; gap: 14px; }
+.tb { display: inline-flex; animation: tumble 700ms cubic-bezier(.2,.8,.3,1) both; filter: drop-shadow(0 0 10px currentColor); }
+@keyframes tumble { 0% { transform: translate(-90px,-40px) rotate(-200deg); opacity: 0; filter: blur(3px); } 70% { opacity: 1; filter: blur(0); } 100% { transform: none; } }
+@keyframes land { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tb { animation: none; } .total { animation: fade 150ms; } @keyframes fade { from { opacity: 0 } } }
+
+.die-icon { position: relative; display: inline-flex; flex: none; }
+.die-icon-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-top: 18%;
+  font: 800 13px var(--font-display); color: var(--ink-on-die); }
+
+.hint { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+/* Casillas de dado */
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tile { position: relative; height: 92px; border-radius: 20px; background: var(--surface); }
+.tile.sel { background: color-mix(in srgb, var(--c) 16%, var(--surface)); box-shadow: inset 0 0 0 2.5px var(--c); }
+.tile-add { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 20px; }
+.tile-add:disabled { opacity: .5; }
+.tn { font: 700 15px var(--font-display); }
+.badge { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--c);
+  color: var(--ink-on-die); font: 700 12px/18px var(--font-body); text-align: center; pointer-events: none; }
+.minus { position: absolute; top: -6px; right: -6px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.minus::before { content: ''; position: absolute; width: 26px; height: 26px; border-radius: 50%; background: var(--text); }
+.minus svg { position: relative; color: var(--ground); }
+
+.modrow { display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-radius: 20px; padding: 6px 8px 6px 14px; }
+.qty { display: flex; align-items: center; gap: 10px; }
+.qty b { min-width: 40px; text-align: center; font: 700 18px var(--font-display); font-variant-numeric: tabular-nums; }
+.qb { width: 44px; height: 44px; border-radius: 50%; background: var(--control); display: flex; align-items: center; justify-content: center; }
+
+.cta { height: 60px; border-radius: 20px; background: var(--cta); color: var(--cta-ink); font: 800 22px/1 var(--font-display);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--cta) 25%, transparent); transition: transform .08s; }
+.cta:active:not(:disabled) { transform: scale(.98); }
+.cta:disabled { background: var(--raised); color: var(--dim); box-shadow: none; }
+
+.hist { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.hchip { flex: none; height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 999px; background: var(--surface);
+  font-size: 13px; font-weight: 600; color: var(--lilac-soft); }
+.hchip span { margin-left: 4px; white-space: nowrap; }
+
+.soon { color: var(--muted); }
+
+/* Tableta y escritorio: barra lateral */
+@media (min-width: 768px) {
+  .app { flex-direction: row; }
+  .nav { position: sticky; top: 0; height: 100vh; width: 96px; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 24px 10px;
+    border-top: 0; border-right: 1px solid var(--soft); }
+  .nav button { flex: none; border-radius: 14px; padding: 10px 6px; text-align: center; }
+  .nav button.on { background: var(--soft); }
+  .main { padding: 0; }
+  .screen { max-width: 560px; padding-top: 28px; }
+}
+@media (min-width: 1200px) {
+  .nav { width: 232px; padding: 28px 16px; }
+  .nav .brand { display: block; font: 800 22px var(--font-display); color: var(--bright); padding: 0 14px 18px; }
+  .nav button { flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 15px; padding: 12px 14px; }
+  .total { font-size: 180px; }
+  .area { min-height: 300px; }
+}
+@media (hover: hover) {
+  .tile-add:hover:not(:disabled), .qb:hover, .hchip:hover, .nav button:hover { filter: brightness(1.15); }
+}
