@@ -28,3 +28,5 @@ Para iPhone y Android (más adelante): `npx cap add ios` / `npx cap add android`
 | P12 Ajustes y themes | Primera versión (plano o solo números, apariencia, tapete, sonido, vibración, copia de seguridad) |
 | P14 Quitar anuncios | Pantalla y hueco de anuncio listos; falta conectar AdMob y la compra de la tienda (sustituye a P15 Apoyar) |
 | P16 Importar pack | Primera versión (archivo, texto o enlace; formato en `docs/formato-pack.md`) |
+
+**Idiomas:** español, inglés, francés, alemán y portugués. La app arranca en el idioma del móvil (si no es uno de los cinco, en inglés) y se cambia en Ajustes. Los textos están en `src/i18n/` (uno por idioma); una prueba comprueba que ningún idioma se deja textos.

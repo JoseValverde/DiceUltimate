@@ -1,6 +1,7 @@
 // Dados propios (P04): cada cara lleva un número, un símbolo, un gráfico propio o va en blanco.
 // El gráfico es lo que se ve; el valor o la etiqueta es lo que se cuenta.
-import { SYMBOL_BY_ID } from './symbols'
+import { SYMBOL_BY_ID, symbolLabel } from './symbols'
+import { tr } from '../i18n'
 import { newId } from './library'
 
 export type FaceKind = 'number' | 'symbol' | 'image' | 'blank'
@@ -52,7 +53,7 @@ export function resizeFaces(faces: Face[], n: number): Face[] {
 export function faceLabel(f: Face): string | null {
   const l = f.label?.trim()
   if (l) return l
-  if (f.kind === 'symbol' && f.symbol) return SYMBOL_BY_ID[f.symbol]?.label ?? null
+  if (f.kind === 'symbol' && f.symbol) return SYMBOL_BY_ID[f.symbol] ? symbolLabel(f.symbol) : null
   return null
 }
 
@@ -63,9 +64,9 @@ export function faceValue(f: Face): number {
 
 /** Texto breve de una cara, para listas y lectores de pantalla. */
 export function faceText(f: Face): string {
-  if (f.kind === 'blank') return 'En blanco'
+  if (f.kind === 'blank') return tr('face.blank')
   if (f.kind === 'number') return f.label ? `${f.value ?? 0} (${f.label})` : String(f.value ?? 0)
-  return faceLabel(f) ?? (f.kind === 'image' ? 'Imagen' : 'Símbolo')
+  return faceLabel(f) ?? (f.kind === 'image' ? tr('face.image') : tr('face.symbol'))
 }
 
 export function isFace(x: unknown): x is Face {
@@ -86,10 +87,10 @@ export function isCustomDie(x: unknown): x is CustomDie {
 /** Problemas que impiden guardar el dado, en lenguaje claro. */
 export function dieErrors(d: CustomDie): string[] {
   const errs: string[] = []
-  if (!d.name.trim()) errs.push('Ponle un nombre al dado, por ejemplo «Dado de destino».')
+  if (!d.name.trim()) errs.push(tr('die.errName'))
   d.faces.forEach((f, i) => {
-    if (f.kind === 'image' && !f.image) errs.push(`La cara ${i + 1} es un gráfico propio, pero falta la imagen.`)
-    if (f.kind === 'symbol' && !f.symbol) errs.push(`Elige un símbolo para la cara ${i + 1}.`)
+    if (f.kind === 'image' && !f.image) errs.push(tr('die.errImage', { n: i + 1 }))
+    if (f.kind === 'symbol' && !f.symbol) errs.push(tr('die.errSymbol', { n: i + 1 }))
   })
   return errs
 }
@@ -114,7 +115,7 @@ export function cleanDie(d: CustomDie, now = Date.now()): CustomDie {
 }
 
 export function duplicateDie(d: CustomDie, now = Date.now()): CustomDie {
-  return { ...d, id: newId(), name: `${d.name} (copia)`.slice(0, DIE_NAME_MAX), faces: d.faces.map((f) => ({ ...f })), createdAt: now, updatedAt: now }
+  return { ...d, id: newId(), name: tr('common.copy', { name: d.name }).slice(0, DIE_NAME_MAX), faces: d.faces.map((f) => ({ ...f })), createdAt: now, updatedAt: now }
 }
 
 export function loadDice(): CustomDie[] {

@@ -2,6 +2,7 @@
 import { DIE_TYPES, MAX_DICE_PER_TYPE, MAX_MODIFIER, clamp, type DieType, type Pool } from '../lib/dice'
 import { DIE_COLOR, DieIcon } from './DieIcon'
 import { Icon } from './Icon'
+import { tr } from '../i18n'
 
 export function addDie(p: Pool, t: DieType): Pool {
   return { ...p, [t]: clamp((p[t] ?? 0) + 1, 0, MAX_DICE_PER_TYPE) }
@@ -25,13 +26,13 @@ export function DicePicker({ pool, onChange, onCustom }: { pool: Pool; onChange:
         const n = pool[t] ?? 0
         return (
           <div key={t} className={`tile ${n ? 'sel' : ''}`} style={{ ['--c' as string]: DIE_COLOR[t] }}>
-            <button type="button" className="tile-add" onClick={() => onChange(addDie(pool, t))} aria-label={`Añadir ${t}${n ? `, ahora ${n}` : ''}`}>
+            <button type="button" className="tile-add" onClick={() => onChange(addDie(pool, t))} aria-label={n ? tr('picker.addNow', { die: t, n }) : tr('picker.add', { die: t })}>
               <DieIcon kind={t} size={42} filled={n > 0} />
               <span className="tn">{t}</span>
             </button>
             {n > 0 && <span className="badge">×{n}</span>}
             {n > 0 && (
-              <button type="button" className="minus" onClick={() => onChange(removeDie(pool, t))} aria-label={`Quitar un ${t}`}>
+              <button type="button" className="minus" onClick={() => onChange(removeDie(pool, t))} aria-label={tr('picker.remove', { die: t })}>
                 <Icon name="minus" size={16} width={3} />
               </button>
             )}
@@ -40,9 +41,9 @@ export function DicePicker({ pool, onChange, onCustom }: { pool: Pool; onChange:
       })}
       {onCustom && (
         <div className="tile" style={{ ['--c' as string]: DIE_COLOR.custom }}>
-          <button type="button" className="tile-add" onClick={onCustom} aria-label="Mi dado: tirar uno de tus dados">
+          <button type="button" className="tile-add" onClick={onCustom} aria-label={tr('picker.myDieAria')}>
             <DieIcon kind="custom" size={42} />
-            <span className="tn">Mi dado</span>
+            <span className="tn">{tr('picker.myDie')}</span>
           </button>
         </div>
       )}
@@ -57,15 +58,15 @@ export function Stepper({ label, value, min, max, onChange, format = String }: {
     <div className="modrow">
       <span>{label}</span>
       <span className="qty">
-        <button type="button" className="qb" disabled={value <= min} onClick={() => onChange(clamp(value - 1, min, max))} aria-label={`${label}: restar 1`}><Icon name="minus" /></button>
+        <button type="button" className="qb" disabled={value <= min} onClick={() => onChange(clamp(value - 1, min, max))} aria-label={tr('common.minus', { label })}><Icon name="minus" /></button>
         <b aria-live="polite">{format(value)}</b>
-        <button type="button" className="qb" disabled={value >= max} onClick={() => onChange(clamp(value + 1, min, max))} aria-label={`${label}: sumar 1`}><Icon name="plus" /></button>
+        <button type="button" className="qb" disabled={value >= max} onClick={() => onChange(clamp(value + 1, min, max))} aria-label={tr('common.plus', { label })}><Icon name="plus" /></button>
       </span>
     </div>
   )
 }
 
-export function ModifierRow({ value, onChange, label = 'Modificador' }: { value: number; onChange: (n: number) => void; label?: string }) {
+export function ModifierRow({ value, onChange, label = tr('picker.modifier') }: { value: number; onChange: (n: number) => void; label?: string }) {
   return <Stepper label={label} value={value} min={-MAX_MODIFIER} max={MAX_MODIFIER} onChange={onChange} format={signed} />
 }
 

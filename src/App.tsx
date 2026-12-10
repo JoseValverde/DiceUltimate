@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { tr, type MsgKey } from './i18n'
 import { QuickRoll, type RollRequest } from './screens/QuickRoll'
 import { Library } from './screens/Library'
 import { AdvancedRoll, type SaveDraft } from './screens/AdvancedRoll'
@@ -18,10 +19,10 @@ import { AdBanner } from './components/AdBanner'
 import { RemoveAds } from './screens/RemoveAds'
 
 type Tab = 'tirar' | 'bib' | 'aj'
-const TABS: { id: Tab; label: string; icon: IconName }[] = [
-  { id: 'tirar', label: 'Tirar', icon: 'tirar' },
-  { id: 'bib', label: 'Mi biblioteca', icon: 'bib' },
-  { id: 'aj', label: 'Ajustes', icon: 'aj' },
+const TABS: { id: Tab; label: MsgKey; icon: IconName }[] = [
+  { id: 'tirar', label: 'nav.roll', icon: 'tirar' },
+  { id: 'bib', label: 'nav.library', icon: 'bib' },
+  { id: 'aj', label: 'nav.settings', icon: 'aj' },
 ]
 
 /** P02 abierta: con qué tirada empieza y, si edita, cuál de la biblioteca. */
@@ -71,12 +72,12 @@ export default function App() {
 
   return (
     <div className={`app ${showAd ? 'with-ad' : ''}`}>
-      <nav className="nav" aria-label="Secciones">
+      <nav className="nav" aria-label={tr('nav.aria')}>
         <div className="brand">Dice! Rooms</div>
         {TABS.map((t) => (
           <button key={t.id} className={tab === t.id ? 'on' : ''} aria-current={tab === t.id ? 'page' : undefined} onClick={() => go(t.id)}>
             <Icon name={t.icon} />
-            <span>{t.label}</span>
+            <span>{tr(t.label)}</span>
           </button>
         ))}
       </nav>
@@ -110,7 +111,7 @@ export default function App() {
               <SettingsScreen settings={settings} onChange={setSettings} adFree={purchase.adFree} onRemoveAds={() => setRemoveAds(true)} hasData={rolls.length + dice.length > 0}
                 onExportAll={() => {
                   const url = URL.createObjectURL(new Blob([exportJson(rolls, dice)], { type: 'application/json' }))
-                  const a = Object.assign(document.createElement('a'), { href: url, download: `dice-rooms-copia-${new Date().toISOString().slice(0, 10)}.json` })
+                  const a = Object.assign(document.createElement('a'), { href: url, download: `dice-rooms-backup-${new Date().toISOString().slice(0, 10)}.json` })
                   a.click()
                   setTimeout(() => URL.revokeObjectURL(url), 1000)
                 }} />

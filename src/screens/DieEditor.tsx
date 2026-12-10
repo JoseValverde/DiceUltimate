@@ -8,12 +8,14 @@ import { FaceView, SymbolIcon } from '../components/FaceView'
 import { Stepper } from '../components/DicePicker'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
+import { tr, type MsgKey } from '../i18n'
+import { symbolLabel } from '../lib/symbols'
 
-const KINDS: { id: FaceKind; label: string }[] = [
-  { id: 'number', label: 'Número' },
-  { id: 'symbol', label: 'Símbolo' },
-  { id: 'image', label: 'Gráfico propio' },
-  { id: 'blank', label: 'En blanco' },
+const KINDS: { id: FaceKind; label: MsgKey }[] = [
+  { id: 'number', label: 'ed.kNumber' },
+  { id: 'symbol', label: 'face.symbol' },
+  { id: 'image', label: 'ed.kImage' },
+  { id: 'blank', label: 'face.blank' },
 ]
 
 function prefersReducedMotion() {
@@ -22,12 +24,12 @@ function prefersReducedMotion() {
 
 function SymbolSheet({ current, onPick, onClose }: { current?: string; onPick: (id: string) => void; onClose: () => void }) {
   return (
-    <Sheet title="Elige un símbolo" onClose={onClose}>
-      <div className="symgrid" role="radiogroup" aria-label="Símbolos">
+    <Sheet title={tr('ed.pickSymbol')} onClose={onClose}>
+      <div className="symgrid" role="radiogroup" aria-label={tr('ed.symbols')}>
         {SYMBOLS.map((s) => (
           <button key={s.id} type="button" role="radio" aria-checked={current === s.id} className={`symbtn ${current === s.id ? 'sel' : ''}`} onClick={() => onPick(s.id)}>
             <SymbolIcon id={s.id} size={26} />
-            <span>{s.label}</span>
+            <span>{symbolLabel(s.id)}</span>
           </button>
         ))}
       </div>
@@ -90,50 +92,50 @@ export function DieEditor({ initial, isNew, collections, onBack, onSave }: {
   return (
     <section className="screen editor">
       <header className="hd start">
-        <button className="qb" onClick={onBack} aria-label="Volver"><Icon name="back" /></button>
-        <h1>{isNew ? 'Nuevo dado' : 'Editar dado'}</h1>
+        <button className="qb" onClick={onBack} aria-label={tr('common.back')}><Icon name="back" /></button>
+        <h1>{isNew ? tr('ed.new') : tr('ed.edit')}</h1>
       </header>
 
       <label className="search plain">
-        <input value={die.name} maxLength={DIE_NAME_MAX} onChange={(e) => setDie({ ...die, name: e.target.value })} placeholder="Nombre, p. ej. Dado de destino" aria-label="Nombre del dado" />
+        <input value={die.name} maxLength={DIE_NAME_MAX} onChange={(e) => setDie({ ...die, name: e.target.value })} placeholder={tr('ed.namePh')} aria-label={tr('ed.nameAria')} />
       </label>
       <label className="search plain">
-        <input value={die.collection} maxLength={40} onChange={(e) => setDie({ ...die, collection: e.target.value })} placeholder="Colección (opcional), p. ej. Mi campaña" aria-label="Colección" list="die-collections" />
+        <input value={die.collection} maxLength={40} onChange={(e) => setDie({ ...die, collection: e.target.value })} placeholder={tr('ed.colPh')} aria-label={tr('common.collectionOpt')} list="die-collections" />
         <datalist id="die-collections">{collections.map((c) => <option key={c} value={c} />)}</datalist>
       </label>
 
-      <Stepper label="Número de caras" value={die.faces.length} min={MIN_FACES} max={MAX_FACES} onChange={(n) => setDie({ ...die, faces: resizeFaces(die.faces, n) })} />
+      <Stepper label={tr('ed.faceCount')} value={die.faces.length} min={MIN_FACES} max={MAX_FACES} onChange={(n) => setDie({ ...die, faces: resizeFaces(die.faces, n) })} />
 
       <div className="area editor-preview" aria-live="polite">
         <span className={testing ? 'shake' : ''}><FaceView face={shown} size={96} filled /></span>
-        <p className="formula">{testing ? 'Tirando…' : `Cara ${Math.min(preview, die.faces.length - 1) + 1}: ${faceText(shown)}`}</p>
-        <button className="pill" onClick={testRoll} disabled={testing}>Tirar de prueba</button>
+        <p className="formula">{testing ? tr('quick.rollingBtn') : tr('ed.faceN', { n: Math.min(preview, die.faces.length - 1) + 1, text: faceText(shown) })}</p>
+        <button className="pill" onClick={testRoll} disabled={testing}>{tr('ed.test')}</button>
       </div>
 
-      <h2 className="sub">Caras</h2>
+      <h2 className="sub">{tr('ed.faces')}</h2>
       <ol className="faces">
         {die.faces.map((f, i) => (
           <li key={i} className={`facerow ${preview === i ? 'on' : ''}`}>
-            <button className="fnum" onClick={() => setPreview(i)} aria-label={`Ver cara ${i + 1}`}>{i + 1}</button>
-            <select value={f.kind} onChange={(e) => setKind(i, e.target.value as FaceKind)} aria-label={`Tipo de la cara ${i + 1}`}>
-              {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
+            <button className="fnum" onClick={() => setPreview(i)} aria-label={tr('ed.viewFace', { n: i + 1 })}>{i + 1}</button>
+            <select value={f.kind} onChange={(e) => setKind(i, e.target.value as FaceKind)} aria-label={tr('ed.faceType', { n: i + 1 })}>
+              {KINDS.map((k) => <option key={k.id} value={k.id}>{tr(k.label)}</option>)}
             </select>
             <div className="fval">
               {f.kind === 'number' && (
                 <input type="number" inputMode="numeric" value={f.value ?? 0} onChange={(e) => setFace(i, { value: Math.max(-999, Math.min(999, Math.round(Number(e.target.value) || 0))) })}
-                  aria-label={`Valor de la cara ${i + 1}`} />
+                  aria-label={tr('ed.faceValue', { n: i + 1 })} />
               )}
               {f.kind === 'symbol' && (
-                <button className="fpick" onClick={() => setSymbolFor(i)} aria-label={`Cambiar símbolo de la cara ${i + 1}: ${faceText(f)}`}>
+                <button className="fpick" onClick={() => setSymbolFor(i)} aria-label={tr('ed.changeSymbol', { n: i + 1, text: faceText(f) })}>
                   {f.symbol && <SymbolIcon id={f.symbol} size={22} />}<span>{faceText(f)}</span>
                 </button>
               )}
               {f.kind === 'image' && (
                 <>
-                  <button className="fpick img" onClick={() => pickImage(i)} aria-label={f.image ? `Cambiar imagen de la cara ${i + 1}` : `Elegir imagen para la cara ${i + 1}`}>
+                  <button className="fpick img" onClick={() => pickImage(i)} aria-label={tr(f.image ? 'ed.changeImage' : 'ed.pickImage', { n: i + 1 })}>
                     {f.image ? <img src={f.image} alt="" width={28} height={28} /> : <Icon name="up" size={18} />}
                   </button>
-                  <input value={f.label ?? ''} maxLength={FACE_LABEL_MAX} onChange={(e) => setFace(i, { label: e.target.value })} placeholder="Cuenta como…" aria-label={`Qué cuenta la cara ${i + 1}`} />
+                  <input value={f.label ?? ''} maxLength={FACE_LABEL_MAX} onChange={(e) => setFace(i, { label: e.target.value })} placeholder={tr('ed.countsAs')} aria-label={tr('ed.countsAria', { n: i + 1 })} />
                 </>
               )}
               {f.kind === 'blank' && <span className="dash">—</span>}
@@ -142,18 +144,18 @@ export function DieEditor({ initial, isNew, collections, onBack, onSave }: {
           </li>
         ))}
       </ol>
-      <p className="hint">El gráfico es lo que se ve; el número o la etiqueta es lo que se cuenta al tirar.</p>
+      <p className="hint">{tr('ed.hint')}</p>
 
       {errors.length > 0 && (
         <div className="error" role="alert">
-          <b>Falta algo para guardar el dado</b>
+          <b>{tr('ed.missing')}</b>
           <ul>{errors.map((e) => <li key={e}>{e}</li>)}</ul>
         </div>
       )}
 
       <div className="actions sticky">
-        <button className="btn2" onClick={onBack}>Cancelar</button>
-        <button className="btn-primary" onClick={save}>Guardar dado</button>
+        <button className="btn2" onClick={onBack}>{tr('common.cancel')}</button>
+        <button className="btn-primary" onClick={save}>{tr('ed.save')}</button>
       </div>
 
       <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={onFile} />

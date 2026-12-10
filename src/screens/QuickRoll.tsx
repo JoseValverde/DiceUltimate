@@ -13,6 +13,7 @@ import type { Settings } from '../lib/settings'
 import { DIE_COLOR, DieIcon } from '../components/DieIcon'
 import { DicePicker, ModifierRow, addDie, signed } from '../components/DicePicker'
 import { Icon } from '../components/Icon'
+import { tr, trn } from '../i18n'
 
 const ROLL_MS = 700
 
@@ -28,21 +29,21 @@ function prefersReducedMotion() {
 function MyDiceSheet({ dice, onRoll, onNew, onClose }: { dice: CustomDie[]; onRoll: (d: CustomDie, count: number) => void; onNew: () => void; onClose: () => void }) {
   const [count, setCount] = useState(1)
   return (
-    <Sheet title="Mi dado" onClose={onClose}>
+    <Sheet title={tr('picker.myDie')} onClose={onClose}>
       {dice.length === 0 ? (
         <>
-          <p className="sheet-text">Todavía no tienes dados propios. Crea uno con símbolos, números o tus propias imágenes.</p>
-          <button className="btn-primary wide" onClick={onNew}>Crear mi primer dado</button>
+          <p className="sheet-text">{tr('quick.noDice')}</p>
+          <button className="btn-primary wide" onClick={onNew}>{tr('quick.createFirstDie')}</button>
         </>
       ) : (
         <>
-          <Stepper label="Cuántos" value={count} min={1} max={20} onChange={setCount} />
+          <Stepper label={tr('quick.howMany')} value={count} min={1} max={20} onChange={setCount} />
           <div className="dielist">
             {dice.map((d) => (
               <button key={d.id} className="dieopt" onClick={() => onRoll(d, count)}>
                 <span className="dfaces">{d.faces.slice(0, 3).map((f, i) => <FaceView key={i} face={f} size={26} />)}</span>
                 <span className="dname">{d.name}</span>
-                <span className="dmeta">Tirar {count}</span>
+                <span className="dmeta">{tr('quick.rollN', { n: count })}</span>
               </button>
             ))}
           </div>
@@ -58,7 +59,7 @@ function SymbolTally({ symbols, dice, big }: { symbols: { label: string; count: 
     for (const d of Object.values(dice)) for (const f of d.faces) if (faceLabel(f) === label) return f
     return null
   }
-  if (!symbols.length) return <div className="succ">Ningún símbolo</div>
+  if (!symbols.length) return <div className="succ">{tr('quick.noSymbol')}</div>
   return (
     <div className={`tally ${big ? 'big' : ''}`}>
       {symbols.map((s) => {
@@ -144,13 +145,13 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
   return (
     <section className="screen quick">
       <header className="hd">
-        <h1>Tirar</h1>
-        <button className="pill" onClick={() => onAdvanced(poolToSpec(pool, modifier))}>Avanzada</button>
+        <h1>{tr('quick.title')}</h1>
+        <button className="pill" onClick={() => onAdvanced(poolToSpec(pool, modifier))}>{tr('quick.advanced')}</button>
       </header>
 
       <div className={`area ${rolling ? 'is-rolling' : ''}`} aria-live="polite">
         {rolling ? (
-          <div className="tumble" aria-label="Tirando">
+          <div className="tumble" aria-label={tr('quick.rolling')}>
             {rollingPool.slice(0, 4).map((t, i) => (
               <span key={t} className="tb" style={{ animationDelay: `${i * 60}ms`, color: DIE_COLOR[t] }}>
                 <DieIcon kind={t} size={56} filled />
@@ -162,12 +163,12 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
             {last.name && <div className="rname">{last.name}</div>}
             {symOnly && last.symbols ? <SymbolTally symbols={last.symbols} dice={dice} big /> : <div className="total">{succOnly ? last.successes : last.total}</div>}
             {!symOnly && last.symbols && <SymbolTally symbols={last.symbols} dice={dice} />}
-            {succOnly && <div className="succ">{last.successes === 1 ? 'éxito' : 'éxitos'}</div>}
-            {!succOnly && last.successes !== null && <div className="succ">{last.successes} {last.successes === 1 ? 'éxito' : 'éxitos'}</div>}
+            {succOnly && <div className="succ">{trn('successWord', last.successes ?? 0)}</div>}
+            {!succOnly && last.successes !== null && <div className="succ">{trn('success', last.successes)}</div>}
             <div className="break">
               {last.dice.slice(0, 12).map((d, i) => (
                 <span key={i} className={`dres ${d.dropped ? 'dropped' : ''} ${d.success ? 'success' : ''}`} style={{ ['--c' as string]: DIE_COLOR[d.type] }}
-                  title={d.type === 'custom' ? undefined : `${d.type}: ${d.rolls.join(' → ')}${d.dropped ? ' (descartado)' : ''}`}>
+                  title={d.type === 'custom' ? undefined : `${d.type}: ${d.rolls.join(' → ')}${d.dropped ? ` (${tr('quick.dropped')})` : ''}`}>
                   {settings.mode === 'numbers' && d.type !== 'custom'
                     ? <span className="numchip">{d.value}</span>
                     : d.type === 'custom'
@@ -179,31 +180,31 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
               {last.dice.length > 12 && <span className="more">+{last.dice.length - 12}</span>}
               {!succOnly && !symOnly && last.spec.modifier !== 0 && <span className="modr">{signed(last.spec.modifier)}</span>}
             </div>
-            {last.missing > 0 && <div className="succ">Un dado de esta tirada ya no existe</div>}
+            {last.missing > 0 && <div className="succ">{tr('quick.missing')}</div>}
             <div className="formula">{specFormula(last.spec, dice)}</div>
           </>
         ) : (
           <div className="pick">
-            <h2>Elige tus dados</h2>
-            <p>Toca un dado de abajo para añadirlo a la tirada</p>
+            <h2>{tr('quick.pickTitle')}</h2>
+            <p>{tr('quick.pickText')}</p>
           </div>
         )}
       </div>
 
-      <p className="hint">{count ? formula(pool, modifier) : 'Toca un dado para añadirlo'}</p>
+      <p className="hint">{count ? formula(pool, modifier) : tr('quick.hint')}</p>
       <DicePicker pool={pool} onChange={setPool} onCustom={() => setMySheet(true)} />
       <ModifierRow value={modifier} onChange={setModifier} />
 
       <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(poolToSpec(pool, modifier))} disabled={count === 0 || rolling}>
-        {rolling ? 'Tirando…' : 'Tirar'}
+        {rolling ? tr('quick.rollingBtn') : tr('quick.roll')}
       </button>
 
       {history.length > 0 && (
-        <div className="hist" aria-label="Últimas tiradas">
+        <div className="hist" aria-label={tr('quick.history')}>
           {history.slice(0, 6).map((r) => (
-            <button key={r.id} className="hchip" onClick={() => rollSpecNow(r.spec, r.name)} aria-label={`Repetir ${r.name ?? specFormula(r.spec, dice)}`}>
+            <button key={r.id} className="hchip" onClick={() => rollSpecNow(r.spec, r.name)} aria-label={tr('quick.repeat', { name: r.name ?? specFormula(r.spec, dice) })}>
               {[...new Set(r.spec.groups.map((g) => g.type))].slice(0, 3).map((t) => <DieIcon key={t} kind={t} size={18} filled />)}
-              <span>{onlySymbols(r.spec) ? (r.symbols?.[0] ? `${r.symbols[0].count} ${r.symbols[0].label}` : '—') : onlySuccesses(r.spec) ? `${r.successes} éx.` : `${r.spec.modifier ? `${signed(r.spec.modifier)} · ` : ''}${r.total}`}</span>
+              <span>{onlySymbols(r.spec) ? (r.symbols?.[0] ? `${r.symbols[0].count} ${r.symbols[0].label}` : '—') : onlySuccesses(r.spec) ? tr('quick.succShort', { n: r.successes ?? 0 }) : `${r.spec.modifier ? `${signed(r.spec.modifier)} · ` : ''}${r.total}`}</span>
             </button>
           ))}
         </div>

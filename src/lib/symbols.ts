@@ -1,4 +1,6 @@
 // Catálogo de 36 símbolos para caras de dado. Todos son SVG de línea (24×24, mismo trazo), sin emojis.
+import { tr, type MsgKey } from '../i18n'
+
 export interface SymbolDef { id: string; label: string; d: string }
 
 export const SYMBOLS: SymbolDef[] = [
@@ -45,3 +47,8 @@ export const SYMBOLS: SymbolDef[] = [
 ]
 
 export const SYMBOL_BY_ID: Record<string, SymbolDef> = Object.fromEntries(SYMBOLS.map((s) => [s.id, s]))
+
+/** Nombre del símbolo en el idioma actual (es lo que se cuenta). */
+export function symbolLabel(id: string): string {
+  return tr(`sym.${id}` as MsgKey)
+}

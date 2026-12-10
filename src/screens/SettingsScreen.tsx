@@ -6,6 +6,7 @@ import { secureRandomInt } from '../lib/dice'
 import { DieIcon } from '../components/DieIcon'
 import { Switch } from '../components/DicePicker'
 import { Sheet } from '../components/Sheet'
+import { LANGS, tr, type Lang, type MsgKey } from '../i18n'
 
 export function SettingsScreen({ settings, onChange, onExportAll, hasData, adFree, onRemoveAds }: {
   settings: Settings
@@ -25,76 +26,77 @@ export function SettingsScreen({ settings, onChange, onExportAll, hasData, adFre
     vibrate(settings.vibration)
   }
 
-  const modes: { id: RollMode | '3d'; label: string }[] = [{ id: 'flat', label: 'Plano' }, { id: 'numbers', label: 'Solo números' }, { id: '3d', label: '3D (V2)' }]
-  const looks: { id: Appearance; label: string }[] = [{ id: 'auto', label: 'Automático' }, { id: 'dark', label: 'Oscuro' }, { id: 'light', label: 'Claro' }]
+  const modes: { id: RollMode | '3d'; label: MsgKey }[] = [{ id: 'flat', label: 'set.flat' }, { id: 'numbers', label: 'set.numbers' }, { id: '3d', label: 'set.3d' }]
+  const looks: { id: Appearance; label: MsgKey }[] = [{ id: 'auto', label: 'set.auto' }, { id: 'dark', label: 'set.dark' }, { id: 'light', label: 'set.light' }]
 
   return (
     <section className="screen settings">
-      <header className="hd"><h1>Ajustes</h1></header>
+      <header className="hd"><h1>{tr('set.title')}</h1></header>
 
       <div className="area live" aria-live="polite">
-        <span className="plabel">Vista previa en vivo</span>
+        <span className="plabel">{tr('set.live')}</span>
         {settings.mode === 'flat' ? (
           <div className="live-row"><DieIcon kind="d20" size={56} filled label={value} /><span className="total small">{value}</span></div>
         ) : (
           <span className="total small">{value}</span>
         )}
-        <button className="pill" onClick={test}>Tirada de prueba</button>
+        <button className="pill" onClick={test}>{tr('set.test')}</button>
       </div>
 
       <div className="field">
-        <span>Modo de tirada</span>
-        <div className="seg" role="radiogroup" aria-label="Modo de tirada">
+        <span>{tr('set.mode')}</span>
+        <div className="seg" role="radiogroup" aria-label={tr('set.mode')}>
           {modes.map((m) => (
             <button key={m.id} role="radio" aria-checked={settings.mode === m.id} className={settings.mode === m.id ? 'on' : ''}
-              disabled={m.id === '3d'} onClick={() => m.id !== '3d' && set({ mode: m.id })}>{m.label}</button>
+              disabled={m.id === '3d'} onClick={() => m.id !== '3d' && set({ mode: m.id })}>{tr(m.label)}</button>
           ))}
         </div>
       </div>
 
       <div className="field">
-        <span>Apariencia</span>
-        <div className="seg" role="radiogroup" aria-label="Apariencia">
+        <span>{tr('set.look')}</span>
+        <div className="seg" role="radiogroup" aria-label={tr('set.look')}>
           {looks.map((l) => (
-            <button key={l.id} role="radio" aria-checked={settings.appearance === l.id} className={settings.appearance === l.id ? 'on' : ''} onClick={() => set({ appearance: l.id })}>{l.label}</button>
+            <button key={l.id} role="radio" aria-checked={settings.appearance === l.id} className={settings.appearance === l.id ? 'on' : ''} onClick={() => set({ appearance: l.id })}>{tr(l.label)}</button>
           ))}
         </div>
       </div>
 
       <div className="field">
-        <span>Tapete</span>
-        <div className="felts" role="radiogroup" aria-label="Tapete">
+        <span>{tr('set.felt')}</span>
+        <div className="felts" role="radiogroup" aria-label={tr('set.felt')}>
           {FELTS.map((f) => (
             <button key={f.id} role="radio" aria-checked={settings.felt === f.id} className={`felt felt-${f.id} ${settings.felt === f.id ? 'sel' : ''}`} onClick={() => set({ felt: f.id })}>
-              <span>{f.label}</span>
+              <span>{tr(`felt.${f.id}` as MsgKey)}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <Switch label="Sonido" checked={settings.sound} onChange={(sound) => set({ sound })} />
-      <Switch label="Vibración" checked={settings.vibration} onChange={(vibration) => set({ vibration })} />
+      <Switch label={tr('set.sound')} checked={settings.sound} onChange={(sound) => set({ sound })} />
+      <Switch label={tr('set.vibration')} checked={settings.vibration} onChange={(vibration) => set({ vibration })} />
 
       <div className="links">
         <label className="linkrow">
-          <span>Idioma</span>
-          <select value={settings.language} disabled aria-describedby="lang-note"><option value="es">Español</option></select>
+          <span>{tr('set.lang')}</span>
+          <select value={settings.language} onChange={(e) => set({ language: e.target.value as Lang })}>
+            {LANGS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+          </select>
         </label>
-        <p id="lang-note" className="hint">Inglés, francés, alemán y portugués llegarán antes de publicar.</p>
         <button className="linkrow" onClick={onRemoveAds}>
-          <span>Quitar anuncios</span><em>{adFree ? 'Ya los has quitado' : 'Pago único'}</em>
+          <span>{tr('set.removeAds')}</span><em>{adFree ? tr('set.removed') : tr('ads.oneTime')}</em>
         </button>
         <button className="linkrow" onClick={onExportAll} disabled={!hasData}>
-          <span>Copia de seguridad</span><em>{hasData ? 'Exportar todo a JSON' : 'Nada que exportar aún'}</em>
+          <span>{tr('set.backup')}</span><em>{hasData ? tr('set.exportAll') : tr('set.nothing')}</em>
         </button>
-        <button className="linkrow" onClick={() => setAbout(true)}><span>Acerca de · Privacidad</span></button>
+        <button className="linkrow" onClick={() => setAbout(true)}><span>{tr('set.about')}</span></button>
       </div>
 
       {about && (
-        <Sheet title="Acerca de Dice! Rooms" onClose={() => setAbout(false)}>
-          <p className="sheet-text">Tiradas configurables para rol, wargames y juegos de mesa. Versión 0.1.</p>
-          <p className="sheet-text"><b>Privacidad:</b> no necesitas cuenta. Tus dados, tiradas y ajustes se guardan solo en este dispositivo. En las apps de iPhone y Android, los anuncios los sirve Google AdMob, que te pedirá permiso antes de usar datos para personalizarlos. Si quitas los anuncios, no hay ninguno. Para no perderlos al cambiar de móvil, haz una copia de seguridad.</p>
-          <p className="sheet-text">Los resultados se generan con el generador aleatorio criptográfico del dispositivo.</p>
+        <Sheet title={tr('set.aboutTitle')} onClose={() => setAbout(false)}>
+          <p className="sheet-text">{tr('set.aboutText')}</p>
+          <p className="sheet-text"><b>{tr('set.privacyLabel')}</b> {tr('set.privacy')}</p>
+          <p className="sheet-text">{tr('set.random')}</p>
         </Sheet>
       )}
     </section>

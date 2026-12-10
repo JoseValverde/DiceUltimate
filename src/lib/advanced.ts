@@ -1,6 +1,7 @@
 // Tirada avanzada (P02): grupos de dados con reglas. Todo se calcula en el dispositivo.
 import { DIE_TYPES, MAX_DICE_PER_TYPE, MAX_MODIFIER, READ_ORDER, SIDES, secureRandomInt, type DieType, type Pool } from './dice'
 import { faceLabel, faceValue, type CustomDie } from './customDice'
+import { tr, trn } from '../i18n'
 
 /** Dados propios por id, para poder tirar y describir grupos de «Mi dado». */
 export type DiceMap = Record<string, CustomDie>
@@ -190,19 +191,19 @@ const signed = (n: number) => (n > 0 ? `+ ${n}` : `− ${Math.abs(n)}`)
 /** Texto corto de un grupo: «2d20 mayor», «10d6 éxitos ≥5 · repite ≤1». */
 function dieLabel(g: Group, dice: DiceMap): string {
   if (g.type !== 'custom') return `${g.count}${g.type}`
-  const name = (g.dieId && dice[g.dieId]?.name) || 'dado borrado'
+  const name = (g.dieId && dice[g.dieId]?.name) || tr('adv.deletedDie')
   return `${g.count} × ${name}`
 }
 
 export function groupShort(g: Group, dice: DiceMap = {}): string {
   const parts = [dieLabel(g, dice)]
-  if (g.mode === 'symbols') parts.push('· símbolos')
-  if (g.mode === 'high') parts.push(g.n === 1 ? 'mayor' : `${g.n} mayores`)
-  if (g.mode === 'low') parts.push(g.n === 1 ? 'menor' : `${g.n} menores`)
-  if (g.mode === 'successes') parts.push(`éxitos ≥${g.n}`)
+  if (g.mode === 'symbols') parts.push(tr('f.symbols'))
+  if (g.mode === 'high') parts.push(trn('f.high', g.n))
+  if (g.mode === 'low') parts.push(trn('f.low', g.n))
+  if (g.mode === 'successes') parts.push(tr('f.successes', { n: g.n }))
   let s = parts.join(' ')
-  if (g.reroll) s += ` · repite ≤${g.reroll}`
-  if (g.explode) s += ' · explotan'
+  if (g.reroll) s += ` · ${tr('f.reroll', { n: g.reroll })}`
+  if (g.explode) s += ` · ${tr('f.explode')}`
   return s
 }
 
@@ -216,31 +217,31 @@ export function specFormula(spec: Spec, dice: DiceMap = {}): string {
 /** Regla de un grupo en lenguaje claro, para la casilla del grupo. */
 export function ruleText(g: Group): string {
   const parts: string[] = []
-  if (g.mode === 'sum') parts.push(g.type === 'custom' ? 'Sumar los valores' : 'Sumar')
-  if (g.mode === 'symbols') parts.push('Contar símbolos')
-  if (g.mode === 'high') parts.push(g.n === 1 ? 'Quedarse con el mayor (ventaja)' : `Quedarse con los ${g.n} mayores`)
-  if (g.mode === 'low') parts.push(g.n === 1 ? 'Quedarse con el menor (desventaja)' : `Quedarse con los ${g.n} menores`)
-  if (g.mode === 'successes') parts.push(`Éxitos con ${g.n} o más`)
-  if (g.reroll) parts.push(g.reroll === 1 ? 'repetir los 1' : `repetir los ${g.reroll} o menos`)
-  if (g.explode) parts.push('explotan con el máximo')
+  if (g.mode === 'sum') parts.push(g.type === 'custom' ? tr('rule.sumValues') : tr('rule.sum'))
+  if (g.mode === 'symbols') parts.push(tr('adv.countSymbols'))
+  if (g.mode === 'high') parts.push(trn('rule.high', g.n))
+  if (g.mode === 'low') parts.push(trn('rule.low', g.n))
+  if (g.mode === 'successes') parts.push(tr('rule.successes', { n: g.n }))
+  if (g.reroll) parts.push(trn('rule.reroll', g.reroll))
+  if (g.explode) parts.push(tr('rule.explode'))
   return parts.join(' · ')
 }
 
 /** Vista previa en lenguaje claro: «Tira 2d20 y quédate con el mayor, +3.» */
 export function describe(spec: Spec, dice: DiceMap = {}): string {
-  if (spec.groups.length === 0) return 'Añade un grupo de dados para empezar.'
+  if (spec.groups.length === 0) return tr('d.empty')
   const sentences = spec.groups.map((g) => {
     const name = dieLabel(g, dice)
-    if (g.type === 'custom') return g.mode === 'symbols' ? `Tira ${name} y cuenta cada símbolo` : `Tira ${name} y suma sus valores`
+    if (g.type === 'custom') return g.mode === 'symbols' ? tr('d.customSymbols', { dice: name }) : tr('d.customSum', { dice: name })
     const bits: string[] = []
-    if (g.reroll) bits.push(g.reroll === 1 ? 'repite los 1' : `repite los ${g.reroll} o menos`)
-    if (g.explode) bits.push(`los ${SIDES[g.type]} explotan`)
-    if (g.mode === 'high') bits.push(g.n === 1 ? 'quédate con el mayor' : `quédate con los ${g.n} mayores`)
-    if (g.mode === 'low') bits.push(g.n === 1 ? 'quédate con el menor' : `quédate con los ${g.n} menores`)
-    if (g.mode === 'successes') bits.push(`cuenta los ≥${g.n}`)
-    if (!bits.length) return `Tira ${name} y suma`
+    if (g.reroll) bits.push(trn('d.reroll', g.reroll))
+    if (g.explode) bits.push(tr('d.explode', { n: SIDES[g.type] }))
+    if (g.mode === 'high') bits.push(trn('d.high', g.n))
+    if (g.mode === 'low') bits.push(trn('d.low', g.n))
+    if (g.mode === 'successes') bits.push(tr('d.successes', { n: g.n }))
+    if (!bits.length) return tr('d.sum', { dice: name })
     const last = bits.pop()!
-    return `Tira ${name}${bits.length ? ', ' + bits.join(', ') : ''} y ${last}`
+    return tr('d.roll', { dice: name, rest: bits.length ? ', ' + bits.join(', ') : '', last })
   })
   const mod = spec.modifier ? `, ${spec.modifier > 0 ? '+' : '−'}${Math.abs(spec.modifier)}` : ''
   return sentences.map((s, i) => (i === sentences.length - 1 ? s + mod : s)).join('. ') + '.'

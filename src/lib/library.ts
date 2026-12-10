@@ -2,6 +2,7 @@
 import { READ_ORDER, type DieType, type Pool } from './dice'
 import { isSpec, poolToSpec, specFormula, type DiceMap, type GroupType, type Spec } from './advanced'
 import type { CustomDie } from './customDice'
+import { tr } from '../i18n'
 
 export interface SavedRoll {
   id: string
@@ -70,7 +71,7 @@ export function makeRoll(input: { name: string; collection: string; spec: Spec }
 }
 
 export function duplicateRoll(r: SavedRoll, now = Date.now()): SavedRoll {
-  return { ...makeRoll({ ...r, name: `${r.name} (copia)`.slice(0, NAME_MAX) }, now) }
+  return { ...makeRoll({ ...r, name: tr('common.copy', { name: r.name }).slice(0, NAME_MAX) }, now) }
 }
 
 /** Colecciones existentes, en orden alfabético. */

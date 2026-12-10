@@ -6,6 +6,7 @@ import type { CustomDie } from '../lib/customDice'
 import type { SavedRoll } from '../lib/library'
 import { FaceView } from '../components/FaceView'
 import { Icon } from '../components/Icon'
+import { tr, trn } from '../i18n'
 
 type Source = 'file' | 'text' | 'url'
 
@@ -41,8 +42,8 @@ export function ImportPack({ collections, onBack, onImported }: {
 
   const fromUrl = async () => {
     let u: URL
-    try { u = new URL(url.trim()) } catch { setPack(null); setError('El enlace no es válido. Debe empezar por https://'); return }
-    if (u.protocol !== 'https:') { setPack(null); setError('Por seguridad, el enlace debe empezar por https://'); return }
+    try { u = new URL(url.trim()) } catch { setPack(null); setError(tr('imp.badUrl')); return }
+    if (u.protocol !== 'https:') { setPack(null); setError(tr('imp.https')); return }
     setBusy(true)
     try {
       const res = await fetch(u.toString())
@@ -50,7 +51,7 @@ export function ImportPack({ collections, onBack, onImported }: {
       read(await res.text(), u.pathname.split('/').pop() || u.hostname)
     } catch {
       setPack(null)
-      setError('No se ha podido descargar el pack desde ese enlace. Puede que la web no lo permita: descarga el archivo y ábrelo con «Abrir archivo .json».')
+      setError(tr('imp.fetchFail'))
     } finally {
       setBusy(false)
     }
@@ -75,34 +76,34 @@ export function ImportPack({ collections, onBack, onImported }: {
     onImported(out.dice, out.rolls)
   }
 
-  const counts = pack ? `${pack.dice.length} ${pack.dice.length === 1 ? 'dado' : 'dados'} · ${pack.rolls.length} ${pack.rolls.length === 1 ? 'tirada' : 'tiradas'}` : ''
+  const counts = pack ? `${trn('dice', pack.dice.length)} · ${trn('rolls', pack.rolls.length)}` : ''
 
   return (
     <section className="screen importer">
       <header className="hd start">
-        <button className="qb" onClick={onBack} aria-label="Volver"><Icon name="back" /></button>
-        <h1>Importar pack</h1>
+        <button className="qb" onClick={onBack} aria-label={tr('common.back')}><Icon name="back" /></button>
+        <h1>{tr('imp.title')}</h1>
       </header>
 
       {!pack && !error && (
         <>
-          <h2 className="sub small">Elige cómo importar</h2>
-          <button className="srcbtn" onClick={() => fileInput.current?.click()}><Icon name="down" />Abrir archivo .json</button>
-          <button className={`srcbtn ${source === 'text' ? 'on' : ''}`} onClick={() => setSource('text')}><Icon name="copy" />Pegar texto</button>
+          <h2 className="sub small">{tr('imp.how')}</h2>
+          <button className="srcbtn" onClick={() => fileInput.current?.click()}><Icon name="down" />{tr('imp.file')}</button>
+          <button className={`srcbtn ${source === 'text' ? 'on' : ''}`} onClick={() => setSource('text')}><Icon name="copy" />{tr('imp.paste')}</button>
           {source === 'text' && (
             <div className="field">
-              <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder='{ "format": "dice-rooms-pack", … }' rows={6} aria-label="Texto del pack" />
-              <button className="btn2" disabled={!text.trim()} onClick={() => read(text, 'Texto pegado')}>Leer el pack</button>
+              <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder='{ "format": "dice-rooms-pack", … }' rows={6} aria-label={tr('imp.textAria')} />
+              <button className="btn2" disabled={!text.trim()} onClick={() => read(text, tr('imp.pasted'))}>{tr('imp.read')}</button>
             </div>
           )}
-          <button className={`srcbtn ${source === 'url' ? 'on' : ''}`} onClick={() => setSource('url')}><Icon name="search" />Desde un enlace (URL)</button>
+          <button className={`srcbtn ${source === 'url' ? 'on' : ''}`} onClick={() => setSource('url')}><Icon name="search" />{tr('imp.url')}</button>
           {source === 'url' && (
             <div className="field">
-              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/mi-pack.json" aria-label="Enlace del pack" />
-              <button className="btn2" disabled={!url.trim() || busy} onClick={fromUrl}>{busy ? 'Descargando…' : 'Descargar'}</button>
+              <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…/mi-pack.json" aria-label={tr('imp.urlAria')} />
+              <button className="btn2" disabled={!url.trim() || busy} onClick={fromUrl}>{busy ? tr('imp.downloading') : tr('imp.download')}</button>
             </div>
           )}
-          <p className="note">Lo importado es privado y se guarda en este dispositivo. Los packs se comparten fuera de la app (Discord, foros…). Las imágenes se limpian y se reducen al importar.</p>
+          <p className="note">{tr('imp.note')}</p>
         </>
       )}
 
@@ -115,7 +116,7 @@ export function ImportPack({ collections, onBack, onImported }: {
 
       {error && (
         <div className="error" role="alert">
-          <b className="ehead"><span className="eicon"><Icon name="x" size={14} width={3} /></span>No se puede importar este pack</b>
+          <b className="ehead"><span className="eicon"><Icon name="x" size={14} width={3} /></span>{tr('imp.cannot')}</b>
           <p>{error}</p>
         </div>
       )}
@@ -124,17 +125,17 @@ export function ImportPack({ collections, onBack, onImported }: {
         <>
           {pack.imageProblems.length > 0 && (
             <div className="error" role="alert">
-              <b className="ehead"><span className="eicon"><Icon name="x" size={14} width={3} /></span>Hay {pack.imageProblems.length === 1 ? 'una imagen' : `${pack.imageProblems.length} imágenes`} que no se puede{pack.imageProblems.length === 1 ? '' : 'n'} importar</b>
+              <b className="ehead"><span className="eicon"><Icon name="x" size={14} width={3} /></span>{trn('imp.badImages', pack.imageProblems.length)}</b>
               <ul>{pack.imageProblems.map((p) => <li key={`${p.die}-${p.face}`}>{p.message}</li>)}</ul>
-              <p>El resto del pack es correcto: {counts}. Esas caras quedarán en blanco.</p>
+              <p>{tr('imp.rest', { counts })}</p>
             </div>
           )}
           <div className="preview-card">
-            <h2>Pack «{pack.name}»</h2>
-            <p className="meta">{[pack.author && `Autor: ${pack.author}`, pack.packVersion && `versión ${pack.packVersion}`, 'formato v1'].filter(Boolean).join(' · ')}</p>
+            <h2>{tr('imp.pack', { name: pack.name })}</h2>
+            <p className="meta">{[pack.author && tr('imp.author', { name: pack.author }), pack.packVersion && tr('imp.version', { v: pack.packVersion }), tr('imp.format')].filter(Boolean).join(' · ')}</p>
             {pack.dice.length > 0 && (
               <>
-                <h3>Dados ({pack.dice.length})</h3>
+                <h3>{tr('imp.dice', { n: pack.dice.length })}</h3>
                 <ul className="plist">
                   {pack.dice.map((d, i) => {
                     const bad = pack.imageProblems.filter((p) => p.die === i).length
@@ -142,7 +143,7 @@ export function ImportPack({ collections, onBack, onImported }: {
                       <li key={d.id}>
                         <span className="dfaces">{d.faces.slice(0, 3).map((f, j) => <FaceView key={j} face={f} size={26} />)}</span>
                         <span className="dname">{d.name}</span>
-                        <em className={bad ? 'warn' : ''}>{bad ? `${bad} ${bad === 1 ? 'imagen' : 'imágenes'} sin cargar` : `${d.faces.length} caras`}</em>
+                        <em className={bad ? 'warn' : ''}>{bad ? trn('imp.missingImg', bad) : trn('faces', d.faces.length)}</em>
                       </li>
                     )
                   })}
@@ -151,12 +152,12 @@ export function ImportPack({ collections, onBack, onImported }: {
             )}
             {pack.rolls.length > 0 && (
               <>
-                <h3>Tiradas ({pack.rolls.length})</h3>
+                <h3>{tr('imp.rolls', { n: pack.rolls.length })}</h3>
                 <p className="rlist">{pack.rolls.map((r) => r.name).join(' · ')}</p>
               </>
             )}
             <label className="field">
-              <span>Guardar en la colección</span>
+              <span>{tr('imp.collection')}</span>
               <input value={collection} maxLength={40} onChange={(e) => setCollection(e.target.value)} list="pack-collections" />
               <datalist id="pack-collections">{collections.map((c) => <option key={c} value={c} />)}</datalist>
             </label>
@@ -168,10 +169,10 @@ export function ImportPack({ collections, onBack, onImported }: {
         <div className="actions sticky stack">
           {pack && (
             <button className="btn-primary" onClick={doImport} disabled={busy}>
-              {busy ? 'Importando…' : pack.imageProblems.length ? (pack.imageProblems.length === 1 ? 'Importar sin esa imagen' : 'Importar sin esas imágenes') : 'Importar'}
+              {busy ? tr('imp.importing') : pack.imageProblems.length ? (pack.imageProblems.length === 1 ? tr('imp.withoutOne') : tr('imp.withoutMany')) : tr('imp.import')}
             </button>
           )}
-          <button className="btn2" onClick={reset}>Elegir otro archivo</button>
+          <button className="btn2" onClick={reset}>{tr('imp.other')}</button>
         </div>
       )}
 
