@@ -1,7 +1,7 @@
 // P02 · Tirada avanzada: grupos de dados con reglas, vista previa en lenguaje claro.
 import { useState } from 'react'
 import { DIE_TYPES, MAX_DICE_PER_TYPE, type DieType } from '../lib/dice'
-import { MAX_GROUPS, describe, group, groupSides, normalizeGroup, ruleText, type DiceMap, type Group, type Mode, type Spec } from '../lib/advanced'
+import { MAX_GROUPS, addsBonus, describe, group, groupSides, normalizeGroup, ruleText, type DiceMap, type Group, type Mode, type Spec } from '../lib/advanced'
 import { FaceView } from '../components/FaceView'
 import { COLLECTION_MAX, NAME_MAX, type SavedRoll } from '../lib/library'
 import { DIE_COLOR, DieIcon } from '../components/DieIcon'
@@ -98,6 +98,7 @@ function GroupSheet({ initial, isNew, dice, onDone, onClose }: { initial: Group;
       )}
       {!custom && g.reroll > 0 && <Stepper label={tr('adv.rerollThe')} value={g.reroll} min={1} max={sides - 1} onChange={(reroll) => set({ reroll })} format={(n) => `≤ ${n}`} />}
       {!custom && <Switch label={tr('adv.explode', { n: sides })} checked={g.explode} onChange={(explode) => set({ explode })} />}
+      {addsBonus(g) && <ModifierRow label={tr('adv.bonus')} value={g.bonus ?? 0} onChange={(bonus) => set({ bonus })} />}
       <p className="sheet-text small">{ruleText(g)}</p>
       <div className="actions">
         <button type="button" className="btn2" onClick={onClose}>{tr('common.cancel')}</button>
@@ -190,7 +191,7 @@ export function AdvancedRoll({ initial, editing, collections, dice, onBack, onRo
         <button className="addgrp" onClick={() => setSheet({ kind: 'group', index: null })}><Icon name="plus" size={20} />{tr('adv.addGroup')}</button>
       )}
 
-      <ModifierRow label={tr('adv.totalMod')} value={modifier} onChange={setModifier} />
+      <ModifierRow label={tr('quick.bonusAll')} value={modifier} onChange={setModifier} />
 
       <div className="preview" aria-live="polite">
         <span className="plabel">{tr('adv.preview')}</span>

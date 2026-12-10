@@ -42,4 +42,5 @@ Un pack es un archivo `.json` con dados propios y tiradas. Se comparte fuera de 
 - `count`: cuántos dados (1–99).
 - `mode`: `sum` (sumar), `high` o `low` (quedarse con los `n` mayores o menores), `successes` (contar los ≥ `n`) o `symbols` (solo dados propios).
 - `reroll`: repetir una vez los dados ≤ este valor. `explode`: `true` para que el valor máximo explote.
+- `bonus` (opcional): número que se suma una vez al grupo, por ejemplo `2` para 2d6+2. Solo cuenta en grupos que suman (`sum`, `high`, `low` y dados propios que suman).
 - `modifier` (de la tirada): número que se suma al total.

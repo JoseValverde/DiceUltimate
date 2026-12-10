@@ -22,6 +22,8 @@ export interface Group {
   reroll: number
   /** El valor máximo explota: se tira otro dado y se suma. */
   explode: boolean
+  /** Bono del grupo: se suma una vez a lo que dé el grupo (2d6+2). Solo en grupos que suman. */
+  bonus?: number
 }
 
 export interface Spec { groups: Group[]; modifier: number }
@@ -88,18 +90,24 @@ export function customGroup(dieId: string, count: number, dice: DiceMap = {}): G
 }
 
 /** Tirada de Tirar: los dados normales, más tu dado si hay uno elegido. */
-export function selectionToSpec(pool: Pool, mine: MyPick | null, modifier = 0, dice: DiceMap = {}): Spec {
+/** Bonos de Tirar por tipo de dado ('custom' = tu dado). */
+export type Bonuses = Partial<Record<GroupType, number>>
+
+export function selectionToSpec(pool: Pool, mine: MyPick | null, modifier = 0, dice: DiceMap = {}, bonus: Bonuses = {}): Spec {
   const spec = poolToSpec(pool, modifier)
   if (mine && mine.count > 0 && dice[mine.dieId]) spec.groups.push(customGroup(mine.dieId, mine.count, dice))
+  spec.groups = spec.groups.map((g) => (bonus[g.type] && addsBonus(g) ? { ...g, bonus: cleanBonus(bonus[g.type]) } : g))
   return spec
 }
 
 /** Si la tirada cabe en Tirar (dados normales que solo suman y como mucho un dado propio), la devuelve como selección. */
-export function specToSelection(spec: Spec): { pool: Pool; mine: MyPick | null } | null {
+export function specToSelection(spec: Spec): { pool: Pool; mine: MyPick | null; bonus: Bonuses } | null {
   const custom = spec.groups.filter((g) => g.type === 'custom')
   const rest = { ...spec, groups: spec.groups.filter((g) => g.type !== 'custom') }
   if (custom.length > 1 || !isSimple(rest) || (custom[0] && !custom[0].dieId)) return null
-  return { pool: specToPool(rest), mine: custom[0] ? { dieId: custom[0].dieId!, count: custom[0].count } : null }
+  const bonus: Bonuses = {}
+  for (const g of spec.groups) if (g.bonus) bonus[g.type] = g.bonus
+  return { pool: specToPool(rest), mine: custom[0] ? { dieId: custom[0].dieId!, count: custom[0].count } : null, bonus }
 }
 
 /** Caras del grupo: las del tipo estándar o las del dado propio (0 si ya no existe). */
@@ -113,12 +121,22 @@ export function normalizeGroup(g: Group, _dice: DiceMap = {}): Group {
   const count = clampInt(g.count, 1, MAX_DICE_PER_TYPE)
   if (g.type === 'custom') {
     const mode: Mode = g.mode === 'symbols' ? 'symbols' : 'sum'
-    return { type: 'custom', dieId: g.dieId, count, mode, n: 1, reroll: 0, explode: false }
+    return { type: 'custom', dieId: g.dieId, count, mode, n: 1, reroll: 0, explode: false, bonus: mode === 'sum' ? cleanBonus(g.bonus) : 0 }
   }
   const sides = SIDES[g.type]
   const mode: Mode = MODES.includes(g.mode) && g.mode !== 'symbols' ? g.mode : 'sum'
   const n = mode === 'successes' ? clampInt(g.n, 1, sides) : mode === 'sum' ? 1 : clampInt(g.n, 1, count)
-  return { type: g.type, count, mode, n, reroll: clampInt(g.reroll, 0, sides - 1), explode: !!g.explode }
+  return { type: g.type, count, mode, n, reroll: clampInt(g.reroll, 0, sides - 1), explode: !!g.explode, bonus: mode === 'successes' ? 0 : cleanBonus(g.bonus) }
+}
+
+/** Bono válido: entero entre −999 y 999 (0 si falta). */
+export function cleanBonus(b: unknown): number {
+  return Number.isFinite(b) ? clampInt(b, -MAX_MODIFIER, MAX_MODIFIER) : 0
+}
+
+/** ¿El grupo suma su bono al total? */
+export function addsBonus(g: Group): boolean {
+  return g.mode === 'sum' || g.mode === 'high' || g.mode === 'low'
 }
 
 function clampInt(v: unknown, min: number, max: number): number {
@@ -130,6 +148,7 @@ export function isGroup(x: unknown): x is Group {
   const g = x as Group
   return !!g && (DIE_TYPES.includes(g.type as DieType) || (g.type === 'custom' && typeof g.dieId === 'string'))
     && Number.isInteger(g.count) && g.count > 0 && MODES.includes(g.mode) && Number.isInteger(g.n) && Number.isInteger(g.reroll) && typeof g.explode === 'boolean'
+    && (g.bonus === undefined || Number.isInteger(g.bonus))
 }
 
 export function isSpec(x: unknown): x is Spec {
@@ -163,6 +182,7 @@ export function rollSpec(spec: Spec, rand: (max: number) => number = secureRando
           if (label) symbols!.set(label, (symbols!.get(label) ?? 0) + 1)
         } else total += value
       }
+      if (g.mode === 'sum') total += g.bonus ?? 0
       return
     }
 
@@ -187,7 +207,7 @@ export function rollSpec(spec: Spec, rand: (max: number) => number = secureRando
       out.forEach((d) => { d.success = d.value >= g.n })
       successes = (successes ?? 0) + out.filter((d) => d.success).length
     } else {
-      total += out.filter((d) => !d.dropped).reduce((s, d) => s + d.value, 0)
+      total += out.filter((d) => !d.dropped).reduce((s, d) => s + d.value, 0) + (g.bonus ?? 0)
     }
     outDice.push(...out)
   })
@@ -220,7 +240,7 @@ export function summarize(spec: Spec, outDice: DieOutcome[], dice: DiceMap = {},
           const label = f ? faceLabel(f) : null
           if (label) symbols.set(label, (symbols.get(label) ?? 0) + 1)
         }
-      } else total += out.reduce((s, d) => s + d.value, 0)
+      } else total += out.reduce((s, d) => s + d.value, 0) + (g.bonus ?? 0)
       return
     }
     out.forEach((d) => { d.dropped = false; d.success = false })
@@ -231,7 +251,7 @@ export function summarize(spec: Spec, outDice: DieOutcome[], dice: DiceMap = {},
     if (g.mode === 'successes') {
       out.forEach((d) => { d.success = d.value >= g.n })
       successes = (successes ?? 0) + out.filter((d) => d.success).length
-    } else total += out.filter((d) => !d.dropped).reduce((s, d) => s + d.value, 0)
+    } else total += out.filter((d) => !d.dropped).reduce((s, d) => s + d.value, 0) + (g.bonus ?? 0)
   })
   const sym = symbols as Map<string, number> | null
   return {
@@ -284,6 +304,11 @@ export function onlySuccesses(spec: Spec): boolean {
 const signed = (n: number) => (n > 0 ? `+ ${n}` : `− ${Math.abs(n)}`)
 
 /** Texto corto de un grupo: «2d20 mayor», «10d6 éxitos ≥5 · repite ≤1». */
+/** «+2» o «−1», pegado a los dados: 2d6+2. */
+export function bonusText(b: number): string {
+  return b > 0 ? `+${b}` : `−${Math.abs(b)}`
+}
+
 function dieLabel(g: Group, dice: DiceMap): string {
   if (g.type !== 'custom') return `${g.count}${g.type}`
   const name = (g.dieId && dice[g.dieId]?.name) || tr('adv.deletedDie')
@@ -291,7 +316,7 @@ function dieLabel(g: Group, dice: DiceMap): string {
 }
 
 export function groupShort(g: Group, dice: DiceMap = {}): string {
-  const parts = [dieLabel(g, dice)]
+  const parts = [dieLabel(g, dice) + (g.bonus ? bonusText(g.bonus) : '')]
   if (g.mode === 'symbols') parts.push(tr('f.symbols'))
   if (g.mode === 'high') parts.push(trn('f.high', g.n))
   if (g.mode === 'low') parts.push(trn('f.low', g.n))
@@ -326,7 +351,7 @@ export function ruleText(g: Group): string {
 export function describe(spec: Spec, dice: DiceMap = {}): string {
   if (spec.groups.length === 0) return tr('d.empty')
   const sentences = spec.groups.map((g) => {
-    const name = dieLabel(g, dice)
+    const name = dieLabel(g, dice) + (g.bonus ? bonusText(g.bonus) : '')
     if (g.type === 'custom') return g.mode === 'symbols' ? tr('d.customSymbols', { dice: name }) : tr('d.customSum', { dice: name })
     const bits: string[] = []
     if (g.reroll) bits.push(trn('d.reroll', g.reroll))

@@ -112,7 +112,7 @@ d('Mi dado en Tirar', () => {
   })
   it('repetir una tirada con tu dado lo deja elegido', () => {
     expect(specToSelection({ groups: [group('d20', 1), group('custom', 2, { dieId: 'm1', mode: 'symbols' })], modifier: 0 }))
-      .toEqual({ pool: { d20: 1 }, mine: { dieId: 'm1', count: 2 } })
+      .toEqual({ pool: { d20: 1 }, mine: { dieId: 'm1', count: 2 }, bonus: {} })
     expect(specToSelection({ groups: [group('d6', 3, { mode: 'high', n: 1 })], modifier: 0 })).toBeNull()
   })
 })
@@ -145,5 +145,24 @@ d('volver a tirar un dado', () => {
     const spec = { groups: [group('d8', 3, { mode: 'low', n: 2 }), group('d4', 2)], modifier: -2 }
     const r = rollSpec(spec)
     expect(summarize(spec, r.dice).total).toBe(r.total)
+  })
+})
+
+d('bonos', () => {
+  const seq = (vals: number[]) => { let i = 0; return () => vals[i++ % vals.length] - 1 }
+  it('el bono de un grupo se suma una vez, y el de la tirada aparte', () => {
+    const spec = selectionToSpec({ d6: 2, d20: 1 }, null, 3, {}, { d6: 2, d20: 5 })
+    expect(specFormula(spec)).toBe('1d20+5 + 2d6+2 + 3')
+    const r = rollSpec(spec, seq([13, 4, 3]))
+    expect(r.total).toBe(13 + 5 + 4 + 3 + 2 + 3)
+    expect(rerollOne(spec, r, 0, seq([1])).total).toBe(1 + 5 + 4 + 3 + 2 + 3)
+  })
+  it('no se suma en grupos de éxitos y se limita a ±999', () => {
+    expect(normalizeGroup(group('d6', 3, { mode: 'successes', n: 5, bonus: 4 })).bonus).toBe(0)
+    expect(normalizeGroup(group('d6', 1, { bonus: 5000 })).bonus).toBe(999)
+    expect(normalizeGroup(group('d6', 1, { mode: 'high', n: 1, bonus: -2 })).bonus).toBe(-2)
+  })
+  it('repetir una tirada con bonos los recupera en Tirar', () => {
+    expect(specToSelection(selectionToSpec({ d8: 1 }, null, 0, {}, { d8: -1 }))?.bonus).toEqual({ d8: -1 })
   })
 })

@@ -2,6 +2,7 @@
 import { DIE_TYPES, MAX_DICE_PER_TYPE, MAX_MODIFIER, clamp, type DieType, type Pool } from '../lib/dice'
 import { DIE_COLOR, DieIcon } from './DieIcon'
 import { Icon } from './Icon'
+import type { ReactNode } from 'react'
 import { tr } from '../i18n'
 
 export function addDie(p: Pool, t: DieType): Pool {
@@ -61,23 +62,29 @@ export function DicePicker({ pool, onChange, onCustom, mine, onMineMinus }: {
   )
 }
 
-export function Stepper({ label, value, min, max, onChange, format = String }: {
+export function Stepper({ label, value, min, max, onChange, format = String, icon, color, aria }: {
   label: string; value: number; min: number; max: number; onChange: (n: number) => void; format?: (n: number) => string
+  /** Icono delante del texto y color de acento (filas de bono por dado). */
+  icon?: ReactNode; color?: string
+  /** Nombre para lectores de pantalla, si difiere del texto visible. */
+  aria?: string
 }) {
   return (
-    <div className="modrow">
-      <span>{label}</span>
+    <div className={`modrow ${color ? 'accent' : ''}`} style={color ? { ['--c' as string]: color } : undefined}>
+      <span className="ml">{icon}{label}</span>
       <span className="qty">
-        <button type="button" className="qb" disabled={value <= min} onClick={() => onChange(clamp(value - 1, min, max))} aria-label={tr('common.minus', { label })}><Icon name="minus" /></button>
+        <button type="button" className="qb" disabled={value <= min} onClick={() => onChange(clamp(value - 1, min, max))} aria-label={tr('common.minus', { label: aria ?? label })}><Icon name="minus" /></button>
         <b aria-live="polite">{format(value)}</b>
-        <button type="button" className="qb" disabled={value >= max} onClick={() => onChange(clamp(value + 1, min, max))} aria-label={tr('common.plus', { label })}><Icon name="plus" /></button>
+        <button type="button" className="qb" disabled={value >= max} onClick={() => onChange(clamp(value + 1, min, max))} aria-label={tr('common.plus', { label: aria ?? label })}><Icon name="plus" /></button>
       </span>
     </div>
   )
 }
 
-export function ModifierRow({ value, onChange, label = tr('picker.modifier') }: { value: number; onChange: (n: number) => void; label?: string }) {
-  return <Stepper label={label} value={value} min={-MAX_MODIFIER} max={MAX_MODIFIER} onChange={onChange} format={signed} />
+export function ModifierRow({ value, onChange, label = tr('picker.modifier'), icon, color, aria }: {
+  value: number; onChange: (n: number) => void; label?: string; icon?: ReactNode; color?: string; aria?: string
+}) {
+  return <Stepper label={label} value={value} min={-MAX_MODIFIER} max={MAX_MODIFIER} onChange={onChange} format={signed} icon={icon} color={color} aria={aria} />
 }
 
 export function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {

@@ -78,7 +78,7 @@ function parseGroup(raw: unknown, dieIds: Set<string>, where: string): Group | s
   const count = typeof g.count === 'number' ? g.count : 1
   if (type === 'custom') {
     if (typeof g.dieId !== 'string' || !dieIds.has(g.dieId)) return tr('pk.groupNoDie', { where })
-    return normalizeGroup(group('custom', count, { dieId: g.dieId, mode: g.mode === 'symbols' ? 'symbols' : 'sum' }))
+    return normalizeGroup(group('custom', count, { dieId: g.dieId, mode: g.mode === 'symbols' ? 'symbols' : 'sum', bonus: typeof g.bonus === 'number' ? g.bonus : 0 }))
   }
   if (!DIE_TYPES.includes(type as DieType)) return tr('pk.groupType', { where, type: String(type) })
   return normalizeGroup(group(type as DieType, count, {
@@ -86,6 +86,7 @@ function parseGroup(raw: unknown, dieIds: Set<string>, where: string): Group | s
     n: typeof g.n === 'number' ? g.n : 1,
     reroll: typeof g.reroll === 'number' ? g.reroll : 0,
     explode: g.explode === true,
+    bonus: typeof g.bonus === 'number' ? g.bonus : 0,
   }))
 }
 

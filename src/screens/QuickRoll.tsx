@@ -1,7 +1,7 @@
 // P01 · Tirada rápida. La app abre aquí, sin introducción.
-import { useEffect, useRef, useState } from 'react'
-import { DIE_TYPES, diceCount, formula, type Pool } from '../lib/dice'
-import { onlySuccesses, onlySymbols, rerollOne, rollSpec, selectionToSpec, specFormula, specToSelection, type DiceMap, type GroupType, type MyPick, type Spec } from '../lib/advanced'
+import { Fragment, useEffect, useRef, useState } from 'react'
+import { DIE_TYPES, diceCount, type Pool } from '../lib/dice'
+import { addsBonus, bonusText, onlySuccesses, onlySymbols, rerollOne, type Bonuses, rollSpec, selectionToSpec, specFormula, specToSelection, type DiceMap, type GroupType, type MyPick, type Spec } from '../lib/advanced'
 import { faceLabel, faceText, type CustomDie } from '../lib/customDice'
 import { FaceView, SymbolIcon } from '../components/FaceView'
 import { Sheet } from '../components/Sheet'
@@ -99,12 +99,13 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
   const [rollingTypes, setRollingTypes] = useState<GroupType[]>([])
   const [mySheet, setMySheet] = useState(false)
   const [picked, setMine] = useState<MyPick | null>(null)
+  const [bonus, setBonus] = useState<Bonuses>({})
   const handledPick = useRef<number | null>(null)
   // Si el dado elegido se borra, deja de estar elegido.
   const mine = picked && dice[picked.dieId] ? picked : null
   const last = history[0]
   const count = diceCount(pool) + (mine?.count ?? 0)
-  const current = () => selectionToSpec(pool, mine, modifier, dice)
+  const current = () => selectionToSpec(pool, mine, modifier, dice, bonus)
 
   useEffect(() => saveHistory(history), [history])
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -137,7 +138,7 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
   const rollSpecNow = (spec: Spec, name?: string) => {
     setRollingTypes(spec.groups.map((g) => g.type))
     const sel = specToSelection(spec)
-    if (sel) { setPool(sel.pool); setMine(sel.mine); setModifier(spec.modifier) }
+    if (sel) { setPool(sel.pool); setMine(sel.mine); setBonus(sel.bonus); setModifier(spec.modifier) }
     doRoll(spec, name)
   }
 
@@ -160,7 +161,7 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
       if (e.code === 'Space') { e.preventDefault(); if (!rolling && count) rollSpecNow(current()) }
       const i = Number(e.key) - 1
       if (i >= 0 && i < DIE_TYPES.length) setPool((p) => addDie(p, DIE_TYPES[i]))
-      if (e.key === 'Delete' || e.key === 'Backspace') { setPool({}); setMine(null); setModifier(0) }
+      if (e.key === 'Delete' || e.key === 'Backspace') { setPool({}); setMine(null); setBonus({}); setModifier(0) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -197,7 +198,7 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
               {last.dice.slice(0, 12).map((d, i) => {
                 const name = d.type === 'custom' ? dice[d.dieId ?? '']?.name ?? tr('picker.myDie') : d.type
                 const face = d.type === 'custom' ? (d.dieId && dice[d.dieId]?.faces[d.face ?? 0]) || null : null
-                return (
+                const chip = (
                   <button key={`${i}-${d.manual ?? 0}`} type="button" className={`dres ${d.dropped ? 'dropped' : ''} ${d.success ? 'success' : ''} ${d.manual ? 'again' : ''}`}
                     style={{ ['--c' as string]: DIE_COLOR[d.type] }} onClick={() => rerollAt(i)}
                     aria-label={tr('quick.rerollOne', { die: name, value: face ? faceText(face) : d.value })}
@@ -211,9 +212,14 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
                     {(d.manual || d.rerolled || d.rolls.length > 1) && <span className="dmark" aria-hidden="true"><Icon name={!d.manual && d.rolls.length > (d.rerolled ? 2 : 1) ? 'burst' : 'reroll'} size={12} width={2.6} /></span>}
                   </button>
                 )
+                const gb = last.spec.groups[d.group]?.bonus ?? 0
+                const endOfGroup = last.dice[i + 1]?.group !== d.group
+                return gb && endOfGroup && !succOnly
+                  ? <Fragment key={`${i}-${d.manual ?? 0}`}>{chip}<span className="rbonus" style={{ ['--c' as string]: DIE_COLOR[d.type] }}>{bonusText(gb)}</span></Fragment>
+                  : chip
               })}
               {last.dice.length > 12 && <span className="more">+{last.dice.length - 12}</span>}
-              {!succOnly && !symOnly && last.spec.modifier !== 0 && <span className="modr">{signed(last.spec.modifier)}</span>}
+              {!succOnly && !symOnly && last.spec.modifier !== 0 && <span className="rbonus all">{bonusText(last.spec.modifier)}</span>}
             </div>
             {last.missing > 0 && <div className="succ">{tr('quick.missing')}</div>}
             <div className="formula">{specFormula(last.spec, dice)}</div>
@@ -227,11 +233,22 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
         )}
       </div>
 
-      <p className="hint">{count ? (mine ? specFormula(current(), dice) : formula(pool, modifier)) : tr('quick.hint')}</p>
+      <p className="hint">{count ? specFormula(current(), dice) : tr('quick.hint')}</p>
       <DicePicker pool={pool} onChange={setPool} onCustom={() => setMySheet(true)}
         mine={mine ? { name: dice[mine.dieId].name, count: mine.count } : null}
         onMineMinus={() => setMine(mine && mine.count > 1 ? { ...mine, count: mine.count - 1 } : null)} />
-      <ModifierRow value={modifier} onChange={setModifier} />
+      {count > 0 && (
+        <div className="bonuses">
+          {current().groups.map((g) => {
+            const name = g.type === 'custom' ? `${g.count} × ${dice[g.dieId ?? '']?.name ?? ''}` : `${g.count}${g.type}`
+            return addsBonus(g) ? (
+              <ModifierRow key={g.type} label={name} value={bonus[g.type] ?? 0} color={DIE_COLOR[g.type]} aria={tr('quick.bonusOf', { die: name })}
+                icon={<DieIcon kind={g.type} size={18} filled />} onChange={(b) => setBonus((x) => ({ ...x, [g.type]: b }))} />
+            ) : null
+          })}
+        </div>
+      )}
+      <ModifierRow label={tr('quick.bonusAll')} value={modifier} onChange={setModifier} />
 
       <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(current())} disabled={count === 0 || rolling}>
         {rolling ? tr('quick.rollingBtn') : tr('quick.roll')}
