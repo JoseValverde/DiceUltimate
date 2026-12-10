@@ -51,6 +51,8 @@ export const pt: Messages = {
   "quick.roll": "Rolar",
   "quick.history": "Últimas rolagens",
   "quick.repeat": "Repetir {name}",
+  "quick.rerollOne": "Rolar {die} de novo (saiu {value})",
+  "quick.tapToReroll": "Toque em um dado para rolá-lo de novo",
   "quick.succShort": "{n} suc.",
   "lib.title": "Minha biblioteca",
   "lib.import": "Importar",

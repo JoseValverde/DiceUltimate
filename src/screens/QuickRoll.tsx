@@ -1,8 +1,8 @@
 // P01 · Tirada rápida. La app abre aquí, sin introducción.
 import { useEffect, useRef, useState } from 'react'
 import { DIE_TYPES, diceCount, formula, type Pool } from '../lib/dice'
-import { onlySuccesses, onlySymbols, rollSpec, selectionToSpec, specFormula, specToSelection, type DiceMap, type GroupType, type MyPick, type Spec } from '../lib/advanced'
-import { faceLabel, type CustomDie } from '../lib/customDice'
+import { onlySuccesses, onlySymbols, rerollOne, rollSpec, selectionToSpec, specFormula, specToSelection, type DiceMap, type GroupType, type MyPick, type Spec } from '../lib/advanced'
+import { faceLabel, faceText, type CustomDie } from '../lib/customDice'
 import { FaceView, SymbolIcon } from '../components/FaceView'
 import { Sheet } from '../components/Sheet'
 import { Stepper } from '../components/DicePicker'
@@ -124,6 +124,15 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
     timer.current = window.setTimeout(finish, ROLL_MS)
   }
 
+  /** Vuelve a tirar solo un dado del último resultado y actualiza esa tirada. */
+  const rerollAt = (i: number) => {
+    if (!last || rolling) return
+    const next: RollRecord = { ...last, ...rerollOne(last.spec, last, i, undefined, dice) }
+    setHistory((h) => [next, ...h.slice(1)])
+    playDiceSound(settings.sound, 1)
+    vibrate(settings.vibration)
+  }
+
   /** Tira; si la tirada cabe en Tirar, la deja también elegida para repetirla con el botón. */
   const rollSpecNow = (spec: Spec, name?: string) => {
     setRollingTypes(spec.groups.map((g) => g.type))
@@ -185,22 +194,30 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
             {succOnly && <div className="succ">{trn('successWord', last.successes ?? 0)}</div>}
             {!succOnly && last.successes !== null && <div className="succ">{trn('success', last.successes)}</div>}
             <div className="break">
-              {last.dice.slice(0, 12).map((d, i) => (
-                <span key={i} className={`dres ${d.dropped ? 'dropped' : ''} ${d.success ? 'success' : ''}`} style={{ ['--c' as string]: DIE_COLOR[d.type] }}
-                  title={d.type === 'custom' ? undefined : `${d.type}: ${d.rolls.join(' → ')}${d.dropped ? ` (${tr('quick.dropped')})` : ''}`}>
-                  {settings.mode === 'numbers' && d.type !== 'custom'
-                    ? <span className="numchip">{d.value}</span>
-                    : d.type === 'custom'
-                    ? <FaceView face={(d.dieId && dice[d.dieId]?.faces[d.face ?? 0]) || { kind: 'blank' }} size={40} filled />
-                    : <DieIcon kind={d.type} size={44} filled label={d.value} />}
-                  {(d.rerolled || d.rolls.length > 1) && <span className="dmark" aria-hidden="true"><Icon name={d.rolls.length > (d.rerolled ? 2 : 1) ? 'burst' : 'reroll'} size={12} width={2.6} /></span>}
-                </span>
-              ))}
+              {last.dice.slice(0, 12).map((d, i) => {
+                const name = d.type === 'custom' ? dice[d.dieId ?? '']?.name ?? tr('picker.myDie') : d.type
+                const face = d.type === 'custom' ? (d.dieId && dice[d.dieId]?.faces[d.face ?? 0]) || null : null
+                return (
+                  <button key={`${i}-${d.manual ?? 0}`} type="button" className={`dres ${d.dropped ? 'dropped' : ''} ${d.success ? 'success' : ''} ${d.manual ? 'again' : ''}`}
+                    style={{ ['--c' as string]: DIE_COLOR[d.type] }} onClick={() => rerollAt(i)}
+                    aria-label={tr('quick.rerollOne', { die: name, value: face ? faceText(face) : d.value })}
+                    title={d.type === 'custom' ? undefined : `${d.type}: ${d.rolls.join(' → ')}${d.dropped ? ` (${tr('quick.dropped')})` : ''}`}>
+                    {d.type === 'custom'
+                      ? <FaceView face={face || { kind: 'blank' }} size={56} filled />
+                      : <span className="rchip">{d.value}</span>}
+                    {settings.mode !== 'numbers' && (
+                      <span className="rlab">{d.type !== 'custom' && <DieIcon kind={d.type} size={13} filled />}<span>{name}</span></span>
+                    )}
+                    {(d.manual || d.rerolled || d.rolls.length > 1) && <span className="dmark" aria-hidden="true"><Icon name={!d.manual && d.rolls.length > (d.rerolled ? 2 : 1) ? 'burst' : 'reroll'} size={12} width={2.6} /></span>}
+                  </button>
+                )
+              })}
               {last.dice.length > 12 && <span className="more">+{last.dice.length - 12}</span>}
               {!succOnly && !symOnly && last.spec.modifier !== 0 && <span className="modr">{signed(last.spec.modifier)}</span>}
             </div>
             {last.missing > 0 && <div className="succ">{tr('quick.missing')}</div>}
             <div className="formula">{specFormula(last.spec, dice)}</div>
+            <div className="tip">{tr('quick.tapToReroll')}</div>
           </>
         ) : (
           <div className="pick">

@@ -49,6 +49,8 @@ export const es = {
   "quick.roll": "Tirar",
   "quick.history": "Últimas tiradas",
   "quick.repeat": "Repetir {name}",
+  "quick.rerollOne": "Volver a tirar {die} (salió {value})",
+  "quick.tapToReroll": "Toca un dado para volver a tirarlo",
   "quick.succShort": "{n} éx.",
   "lib.title": "Mi biblioteca",
   "lib.import": "Importar",

@@ -39,6 +39,8 @@ export interface DieOutcome {
   rerolled: boolean
   dropped: boolean
   success: boolean
+  /** Veces que la persona lo ha vuelto a tirar a mano tocándolo en el resultado. */
+  manual?: number
 }
 
 export interface SpecResult {
@@ -198,6 +200,75 @@ export function rollSpec(spec: Spec, rand: (max: number) => number = secureRando
     symbols: sym ? [...sym.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count) : null,
     missing,
   }
+}
+
+/** Recalcula descartes, éxitos, total y símbolos a partir de los dados ya tirados. */
+export function summarize(spec: Spec, outDice: DieOutcome[], dice: DiceMap = {}, missing = 0): SpecResult {
+  let total = spec.modifier
+  let successes: number | null = null
+  let symbols: Map<string, number> | null = null
+  const next = outDice.map((d) => ({ ...d }))
+  spec.groups.forEach((raw, gi) => {
+    const g = normalizeGroup(raw, dice)
+    const out = next.filter((d) => d.group === gi)
+    if (!out.length) return
+    if (g.type === 'custom') {
+      if (g.mode === 'symbols') {
+        if (!symbols) symbols = new Map()
+        for (const d of out) {
+          const f = dice[d.dieId ?? '']?.faces[d.face ?? 0]
+          const label = f ? faceLabel(f) : null
+          if (label) symbols.set(label, (symbols.get(label) ?? 0) + 1)
+        }
+      } else total += out.reduce((s, d) => s + d.value, 0)
+      return
+    }
+    out.forEach((d) => { d.dropped = false; d.success = false })
+    if (g.mode === 'high' || g.mode === 'low') {
+      const order = out.map((_, i) => i).sort((a, b) => g.mode === 'high' ? out[b].value - out[a].value : out[a].value - out[b].value)
+      order.slice(g.n).forEach((i) => { out[i].dropped = true })
+    }
+    if (g.mode === 'successes') {
+      out.forEach((d) => { d.success = d.value >= g.n })
+      successes = (successes ?? 0) + out.filter((d) => d.success).length
+    } else total += out.filter((d) => !d.dropped).reduce((s, d) => s + d.value, 0)
+  })
+  const sym = symbols as Map<string, number> | null
+  return {
+    dice: next, total, successes, missing,
+    symbols: sym ? [...sym.entries()].map(([label, count]) => ({ label, count })).sort((a, b) => b.count - a.count) : null,
+  }
+}
+
+/** Vuelve a tirar solo el dado número `index` del resultado, con las reglas de su grupo, y recalcula todo. */
+export function rerollOne(spec: Spec, result: SpecResult, index: number, rand: (max: number) => number = secureRandomInt, dice: DiceMap = {}): SpecResult {
+  const old = result.dice[index]
+  const raw = spec.groups[old?.group ?? -1]
+  if (!old || !raw) return result
+  const g = normalizeGroup(raw, dice)
+  const sides = groupSides(g, dice)
+  if (sides === 0) return result
+  const one = () => rand(sides) + 1
+  let fresh: DieOutcome
+  if (g.type === 'custom') {
+    const face = one() - 1
+    const value = faceValue(dice[g.dieId!].faces[face])
+    fresh = { ...old, face, value, rolls: [value] }
+  } else {
+    let first = one()
+    const rolls = [first]
+    let rerolled = false
+    if (g.reroll && first <= g.reroll) { first = one(); rolls.push(first); rerolled = true }
+    let value = first
+    if (g.explode && sides > 1) {
+      let last = first
+      for (let k = 0; last === sides && k < MAX_EXPLOSIONS; k++) { last = one(); rolls.push(last); value += last }
+    }
+    fresh = { ...old, value, rolls, rerolled }
+  }
+  fresh.manual = (old.manual ?? 0) + 1
+  const outDice = result.dice.map((d, i) => (i === index ? fresh : d))
+  return summarize(spec, outDice, dice, result.missing)
 }
 
 /** Solo cuenta símbolos: el resultado principal son los símbolos. */

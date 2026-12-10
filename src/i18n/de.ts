@@ -51,6 +51,8 @@ export const de: Messages = {
   "quick.roll": "Würfeln",
   "quick.history": "Letzte Würfe",
   "quick.repeat": "{name} wiederholen",
+  "quick.rerollOne": "{die} neu würfeln (gewürfelt: {value})",
+  "quick.tapToReroll": "Tippe auf einen Würfel, um ihn neu zu würfeln",
   "quick.succShort": "{n} Erf.",
   "lib.title": "Meine Bibliothek",
   "lib.import": "Importieren",

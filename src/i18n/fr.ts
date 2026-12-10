@@ -51,6 +51,8 @@ export const fr: Messages = {
   "quick.roll": "Lancer",
   "quick.history": "Derniers lancers",
   "quick.repeat": "Relancer {name}",
+  "quick.rerollOne": "Relancer {die} (résultat {value})",
+  "quick.tapToReroll": "Touchez un dé pour le relancer",
   "quick.succShort": "{n} réus.",
   "lib.title": "Ma bibliothèque",
   "lib.import": "Importer",

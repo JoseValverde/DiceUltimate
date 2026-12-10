@@ -1,5 +1,5 @@
 import { describe as d, expect, it } from 'vitest'
-import { describe, group, onlySymbols, selectionToSpec, specToSelection, isSimple, isSpec, normalizeGroup, poolToSpec, rollSpec, specFormula, specToPool } from './advanced'
+import { describe, group, onlySymbols, rerollOne, summarize, selectionToSpec, specToSelection, isSimple, isSpec, normalizeGroup, poolToSpec, rollSpec, specFormula, specToPool } from './advanced'
 
 /** Generador que devuelve una secuencia fija de valores (1..caras). */
 const seq = (...vals: number[]) => { let i = 0; return () => vals[i++ % vals.length] - 1 }
@@ -114,5 +114,36 @@ d('Mi dado en Tirar', () => {
     expect(specToSelection({ groups: [group('d20', 1), group('custom', 2, { dieId: 'm1', mode: 'symbols' })], modifier: 0 }))
       .toEqual({ pool: { d20: 1 }, mine: { dieId: 'm1', count: 2 } })
     expect(specToSelection({ groups: [group('d6', 3, { mode: 'high', n: 1 })], modifier: 0 })).toBeNull()
+  })
+})
+
+d('volver a tirar un dado', () => {
+  const seq = (vals: number[]) => { let i = 0; return () => vals[i++ % vals.length] - 1 }
+  it('solo cambia ese dado y recalcula el total', () => {
+    const spec = { groups: [group('d6', 2), group('d20', 1)], modifier: 1 }
+    const r = rollSpec(spec, seq([2, 3, 10]))
+    expect(r.total).toBe(16)
+    const r2 = rerollOne(spec, r, 2, seq([18]))
+    expect(r2.dice.map((x) => x.value)).toEqual([2, 3, 18])
+    expect(r2.total).toBe(24)
+    expect(r2.dice[2].manual).toBe(1)
+    expect(r2.dice[0].manual).toBeUndefined()
+  })
+  it('respeta mayores y éxitos del grupo', () => {
+    const adv = { groups: [group('d20', 2, { mode: 'high', n: 1 })], modifier: 0 }
+    const r = rollSpec(adv, seq([5, 12]))
+    expect(r.total).toBe(12)
+    const r2 = rerollOne(adv, r, 0, seq([17]))
+    expect(r2.total).toBe(17)
+    expect(r2.dice.map((x) => x.dropped)).toEqual([false, true])
+    const pool = { groups: [group('d6', 3, { mode: 'successes', n: 5 })], modifier: 0 }
+    const p = rollSpec(pool, seq([1, 5, 6]))
+    expect(p.successes).toBe(2)
+    expect(rerollOne(pool, p, 0, seq([6])).successes).toBe(3)
+  })
+  it('summarize da lo mismo que la tirada original', () => {
+    const spec = { groups: [group('d8', 3, { mode: 'low', n: 2 }), group('d4', 2)], modifier: -2 }
+    const r = rollSpec(spec)
+    expect(summarize(spec, r.dice).total).toBe(r.total)
   })
 })

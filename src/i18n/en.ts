@@ -51,6 +51,8 @@ export const en: Messages = {
   "quick.roll": "Roll",
   "quick.history": "Recent rolls",
   "quick.repeat": "Repeat {name}",
+  "quick.rerollOne": "Reroll {die} (rolled {value})",
+  "quick.tapToReroll": "Tap a die to reroll it",
   "quick.succShort": "{n} succ.",
   "lib.title": "My library",
   "lib.import": "Import",
