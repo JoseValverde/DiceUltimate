@@ -27,4 +27,4 @@ Para iPhone y Android (más adelante): `npx cap add ios` / `npx cap add android`
 | P04 Editor de dado | Primera versión (número, 36 símbolos, imagen propia o en blanco) |
 | P12 Ajustes y themes | Pendiente |
 | P15 Apoyar el proyecto | Pendiente |
-| P16 Importar pack | Pendiente |
+| P16 Importar pack | Primera versión (archivo, texto o enlace; formato en `docs/formato-pack.md`) |

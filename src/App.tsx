@@ -9,6 +9,7 @@ import { group, type Spec } from './lib/advanced'
 import { useDice } from './lib/useDice'
 import { faceLabel, newDie, type CustomDie } from './lib/customDice'
 import { DieEditor } from './screens/DieEditor'
+import { ImportPack } from './screens/ImportPack'
 
 type Tab = 'tirar' | 'bib' | 'aj'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -26,12 +27,13 @@ export default function App() {
   const [request, setRequest] = useState<RollRequest | null>(null)
   const [advanced, setAdvanced] = useState<AdvancedState | null>(null)
   const [editor, setEditor] = useState<EditorState | null>(null)
+  const [importing, setImporting] = useState(false)
   const [libTab, setLibTab] = useState<'rolls' | 'dice'>('rolls')
   const { rolls, setRolls, saveFailed } = useLibrary()
   const { dice, setDice, map: diceMap, saveFailed: diceSaveFailed } = useDice()
   const cols = useMemo(() => [...new Set([...collections(rolls), ...dice.map((d) => d.collection).filter(Boolean)])].sort((a, b) => a.localeCompare(b)), [rolls, dice])
 
-  const go = (t: Tab) => { setAdvanced(null); setEditor(null); setTab(t) }
+  const go = (t: Tab) => { setAdvanced(null); setEditor(null); setImporting(false); setTab(t) }
   const rollNow = (spec: Spec, name?: string) => { setRequest({ key: Date.now(), spec, name }); go('tirar') }
   const openAdvanced = (spec: Spec, editing: SavedRoll | null = null) => setAdvanced({ spec, editing, from: tab, key: Date.now() })
 
@@ -67,7 +69,15 @@ export default function App() {
         ))}
       </nav>
       <main className="main">
-        {editor ? (
+        {importing ? (
+          <ImportPack collections={cols} onBack={() => go('bib')}
+            onImported={(newDice, newRolls) => {
+              setDice((ds) => [...newDice, ...ds])
+              setRolls((rs) => [...newRolls, ...rs])
+              setLibTab(newRolls.length ? 'rolls' : 'dice')
+              go('bib')
+            }} />
+        ) : editor ? (
           <DieEditor key={editor.key} initial={editor.die} isNew={editor.isNew} collections={cols} onBack={() => go(editor.from)} onSave={saveDie} />
         ) : advanced ? (
           <AdvancedRoll key={advanced.key} initial={advanced.spec} editing={advanced.editing} collections={cols} dice={diceMap}
@@ -77,7 +87,7 @@ export default function App() {
             {tab === 'tirar' && <QuickRoll request={request} onAdvanced={(spec) => openAdvanced(spec)} dice={diceMap} diceList={dice} onNewDie={() => openEditor(null)} />}
             {tab === 'bib' && (
               <Library key={libTab} initialTab={libTab} rolls={rolls} setRolls={setRolls} dice={dice} setDice={setDice} diceMap={diceMap} saveFailed={saveFailed || diceSaveFailed}
-                onNewDie={() => openEditor(null)} onEditDie={(d) => openEditor(d)} onPlayDie={(d) => rollDie(d)}
+                onImport={() => setImporting(true)} onNewDie={() => openEditor(null)} onEditDie={(d) => openEditor(d)} onPlayDie={(d) => rollDie(d)}
                 onPlay={(r) => rollNow(r.spec, r.name)}
                 onEdit={(r) => openAdvanced(r.spec, r)}
                 onNew={() => openAdvanced({ groups: [], modifier: 0 })} />

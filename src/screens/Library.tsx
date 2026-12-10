@@ -22,7 +22,7 @@ function fileName(s: string) {
   return (s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tirada') + '.json'
 }
 
-export function Library({ initialTab = 'rolls', rolls, setRolls, dice, setDice, diceMap, saveFailed, onPlay, onEdit, onNew, onNewDie, onEditDie, onPlayDie }: {
+export function Library({ initialTab = 'rolls', rolls, setRolls, dice, setDice, diceMap, saveFailed, onPlay, onEdit, onNew, onNewDie, onImport, onEditDie, onPlayDie }: {
   initialTab?: 'rolls' | 'dice'
   rolls: SavedRoll[]
   setRolls: Dispatch<SetStateAction<SavedRoll[]>>
@@ -34,6 +34,7 @@ export function Library({ initialTab = 'rolls', rolls, setRolls, dice, setDice, 
   onEdit: (r: SavedRoll) => void
   onNew: () => void
   onNewDie: () => void
+  onImport: () => void
   onEditDie: (d: CustomDie) => void
   onPlayDie: (d: CustomDie) => void
 }) {
@@ -56,7 +57,7 @@ export function Library({ initialTab = 'rolls', rolls, setRolls, dice, setDice, 
     <section className="screen library">
       <header className="hd">
         <h1>Mi biblioteca</h1>
-        <button className="pill icon-pill" onClick={() => setModal({ kind: 'pack' })}><Icon name="down" size={18} />Importar</button>
+        <button className="pill icon-pill" onClick={onImport}><Icon name="down" size={18} />Importar</button>
       </header>
 
       {saveFailed && <div className="error" role="alert">No se ha podido guardar en este dispositivo. Libera espacio o exporta tus tiradas para no perderlas.</div>}
@@ -70,7 +71,7 @@ export function Library({ initialTab = 'rolls', rolls, setRolls, dice, setDice, 
           <p>Guarda aquí las tiradas y los dados de tus juegos. Todo se queda en este dispositivo.</p>
           <button className="btn-primary wide" onClick={() => onNew()}>Crear mi primera tirada</button>
           <button className="btn2 wide" onClick={onNewDie}>Crear mi primer dado</button>
-          <button className="btn2 wide" onClick={() => setModal({ kind: 'pack' })}>Importar un pack (.json)</button>
+          <button className="btn2 wide" onClick={onImport}>Importar un pack (.json)</button>
           <button className="link" onClick={() => setModal({ kind: 'pack' })}>¿Qué es un pack?</button>
         </div>
       ) : (
@@ -183,7 +184,8 @@ export function Library({ initialTab = 'rolls', rolls, setRolls, dice, setDice, 
       {modal?.kind === 'pack' && (
         <Sheet title="Packs" onClose={close}>
           <p className="sheet-text">Un pack es un archivo .json con dados y tiradas de un juego. Lo puedes compartir con tu grupo fuera de la app y cada persona lo importa en su biblioteca.</p>
-          <p className="sheet-text">Importar packs llega en el siguiente paso. Ya puedes exportar cualquier tirada desde su menú «···».</p>
+          <p className="sheet-text">Para compartir lo tuyo, exporta cualquier dado o tirada desde su menú «···».</p>
+          <button className="btn-primary wide" onClick={() => { close(); onImport() }}>Importar un pack</button>
           {!empty && <button className="btn2 wide" onClick={() => { download('mi-biblioteca.json', exportJson(rolls, dice)); close() }}>Exportar toda mi biblioteca</button>}
         </Sheet>
       )}

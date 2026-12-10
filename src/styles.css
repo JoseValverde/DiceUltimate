@@ -266,3 +266,29 @@ button:disabled { cursor: default; }
 .tally.big .tl b { font-size: 48px; line-height: 1; color: var(--bright); }
 .tally.big .tl span { font-size: 15px; }
 .tally.big { padding: 8px 0; }
+
+/* P16 Importar pack */
+.sub.small { font-size: 13px; font-weight: 600; color: var(--muted); font-family: var(--font-body); }
+.srcbtn { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 16px; border-radius: 16px; background: var(--surface); font: 600 16px var(--font-display); text-align: left; }
+.srcbtn svg { color: var(--lilac-soft); }
+.srcbtn.on { background: var(--raised); }
+.field textarea { border-radius: 12px; border: 0; background: var(--surface); color: var(--text); font: 13px/1.4 ui-monospace, monospace; padding: 12px; resize: vertical; }
+.field input[type=url] { height: 46px; border-radius: 12px; border: 0; background: var(--surface); color: var(--text); font: inherit; padding: 0 14px; }
+.note { font-size: 13px; color: var(--muted); background: var(--soft); border-radius: 16px; padding: 12px 14px; }
+.filecard { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: 20px; padding: 12px 14px; }
+.filecard b { display: block; font: 700 16px var(--font-display); word-break: break-all; }
+.filecard em { font-style: normal; font-size: 13px; color: var(--muted); }
+.jsonbadge { flex: none; width: 44px; height: 44px; border-radius: 12px; background: var(--raised); display: flex; align-items: center; justify-content: center; font: 700 11px var(--font-body); color: var(--lilac-soft); }
+.ehead { display: flex; align-items: center; gap: 8px; font: 700 15px var(--font-display); }
+.eicon { width: 22px; height: 22px; border-radius: 50%; background: #FF8A96; color: #3A1F2A; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.error p { margin-top: 6px; }
+.preview-card { background: var(--surface); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.preview-card h2 { font: 800 20px var(--font-display); }
+.preview-card h3 { font: 700 15px var(--font-display); margin-top: 4px; }
+.preview-card .meta, .preview-card .rlist { font-size: 13px; color: var(--muted); }
+.plist { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.plist li { display: flex; align-items: center; gap: 10px; background: var(--soft); border-radius: 12px; padding: 8px 10px; }
+.plist em { font-style: normal; font-size: 12px; color: var(--muted); }
+.plist em.warn { color: #FF8A96; }
+.preview-card .field input { background: var(--soft); }
+.actions.stack { grid-template-columns: 1fr; }

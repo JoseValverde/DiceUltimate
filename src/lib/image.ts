@@ -31,3 +31,25 @@ export async function prepareFaceImage(file: File): Promise<{ ok: true; dataUrl:
     URL.revokeObjectURL(url)
   }
 }
+
+/** Vuelve a dibujar una imagen (también SVG) como mapa de bits reducido: así se limpia y se ajusta al tamaño. */
+export async function reencodeDataUrl(dataUrl: string): Promise<string | null> {
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image()
+      i.onload = () => resolve(i)
+      i.onerror = () => reject(new Error('load'))
+      i.src = dataUrl
+    })
+    const w = img.naturalWidth || MAX_SIDE, h = img.naturalHeight || MAX_SIDE
+    const k = Math.min(1, MAX_SIDE / Math.max(w, h))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(w * k))
+    canvas.height = Math.max(1, Math.round(h * k))
+    canvas.getContext('2d')!.drawImage(img, 0, 0, canvas.width, canvas.height)
+    const out = canvas.toDataURL('image/webp', 0.85)
+    return out.startsWith('data:image/webp') ? out : canvas.toDataURL('image/png')
+  } catch {
+    return null
+  }
+}
