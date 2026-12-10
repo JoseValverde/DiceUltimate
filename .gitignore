@@ -1,8 +1,7 @@
 node_modules/
-.next/
-out/
+dist/
 .env*.local
-.vercel
 *.tsbuildinfo
-next-env.d.ts
 .DS_Store
+ios/App/Pods/
+android/.gradle/

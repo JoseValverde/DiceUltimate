@@ -1,43 +1,32 @@
-# 🎲 DiceUltimate
+# Dice! Rooms · V1
 
-Webapp de gestión de tiradas de dados para juegos de mesa y rol. Salas privadas,
-dados personalizados, tiradas guardadas y sincronización en vivo.
+Tiradas configurables para rol, wargames y juegos de mesa. La V1 funciona entera en el dispositivo: sin servidor, sin cuentas y sin salas.
 
-**Stack:** Next.js 14 (App Router, TypeScript) · Supabase (Auth, Postgres + RLS, Realtime) · Tailwind · Vercel.
+- **Web instalable, iOS y Android** con una sola base: React + TypeScript (Vite), empaquetada con Capacitor.
+- Documentación aprobada (producto, diseño, wireframe e identidad): [`docs/v1/`](docs/v1/README.md).
+- El código anterior (Next.js + Supabase, julio de 2026) está archivado en la rama `archivo-2026-07`.
 
-## Estado del proyecto
+## Comandos
 
-- [x] **Fase 0 — Arquitectura** (`docs/fase-0-arquitectura.md`)
-- [x] **Fase 1 — MVP**: auth email/Google + roles, salas privadas con código de invitación, motor de tiradas numéricas en servidor (semilla verificable), tiradas guardadas e historial persistido
-- [x] **Fase 2 — Tiempo real**: tiradas propagadas en vivo (Realtime + RLS), presencia de jugadores conectados, historial de sesión compartido
-- [x] **Fase 3 — Dados personalizados**: editor de caras (números y símbolos: éxito, fallo, crítico, blanco, escudo, espada), dados compartibles en sala, tiradas compuestas mixtas y conteo agregado de símbolos
-- [x] **Fase 4 — Biblioteca comunitaria**: publicar configuraciones (dados + tiradas), búsqueda por juego/etiquetas, clonado a cuenta propia y moderación admin (aprobar/destacar/rechazar)
-- [x] **Fase 6 — Mejoras**: invitación directa por usuario/email, dados y tiradas de sala gestionados solo por el anfitrión, perfiles públicos (bio, redes, email opcional), eliminación total de cuenta y catálogo de 36 iconos con nombre libre por cara
-- [x] **Fase 5 — Administración y pulido**: panel `/admin` (usuarios, roles, estadísticas), expulsar/silenciar jugadores y cerrar/reabrir sala desde la UI, trigger anti-escalada de privilegios, guía de despliegue (`docs/despliegue.md`)
+```bash
+npm install
+npm run dev      # abre la app en el navegador
+npm test         # pruebas del motor de tiradas y de la biblioteca
+npm run build    # genera la web en dist/
+```
 
-## Puesta en marcha
+Para iPhone y Android (más adelante): `npx cap add ios` / `npx cap add android` y `npx cap sync`. iOS necesita un Mac con Xcode.
 
-1. **Supabase**: crea un proyecto y ejecuta en orden los archivos de
-   `supabase/migrations/` en el SQL Editor (o `supabase db push` con la CLI).
-2. **Auth**: en *Authentication → Providers* activa **Email** y **Google**
-   (crea credenciales OAuth en Google Cloud Console y añade la URL de callback
-   que indica Supabase).
-3. **Variables**: copia `.env.local.example` a `.env.local` y rellena la URL y
-   la `anon key` (*Settings → API*).
-4. ```bash
-   npm install
-   npm run dev
-   ```
+## Estado
 
-## Despliegue (gratis)
+| Pantalla | Estado |
+|---|---|
+| P01 Tirada rápida | Primera versión |
+| P02 Tirada avanzada | Primera versión (sumar, mayores, menores, éxitos, repetir, explotar y contar símbolos) |
+| P03 Mi biblioteca | Primera versión (tiradas; los dados llegan con P04) |
+| P04 Editor de dado | Primera versión (número, 36 símbolos, imagen propia o en blanco) |
+| P12 Ajustes y themes | Primera versión (plano o solo números, apariencia, tapete, sonido, vibración, copia de seguridad) |
+| P14 Quitar anuncios | Pantalla y hueco de anuncio listos; falta conectar AdMob y la compra de la tienda (sustituye a P15 Apoyar) |
+| P16 Importar pack | Primera versión (archivo, texto o enlace; formato en `docs/formato-pack.md`) |
 
-Importa el repo en [vercel.com](https://vercel.com), añade las dos variables de
-entorno y despliega. En Supabase, añade el dominio de Vercel en
-*Authentication → URL Configuration* (Site URL y Redirect URLs).
-
-## Aleatoriedad verificable
-
-Las tiradas se ejecutan **en el servidor** (RPC `roll_dice`). Cada tirada guarda
-una semilla (`roll_history.seed`) y los valores se derivan de forma determinista
-con `md5(seed:parte:dado)`, de modo que cualquiera puede recomputar y auditar
-el resultado.
+**Idiomas:** español, inglés, francés, alemán y portugués. La app arranca en el idioma del móvil (si no es uno de los cinco, en inglés) y se cambia en Ajustes. Los textos están en `src/i18n/` (uno por idioma); una prueba comprueba que ningún idioma se deja textos.
