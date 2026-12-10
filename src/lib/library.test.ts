@@ -33,6 +33,7 @@ describe('biblioteca', () => {
   it('exporta JSON sin ids internos', () => {
     const j = JSON.parse(exportJson([a]))
     expect(j.format).toBe('dice-rooms-pack')
+    expect(j.dice).toEqual([])
     expect(j.rolls[0]).toEqual({ name: 'Ataque con espada', collection: 'Mi campaña', groups: poolToSpec({ d20: 2 }).groups, modifier: 3 })
   })
 })

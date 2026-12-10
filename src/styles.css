@@ -218,3 +218,51 @@ button:disabled { cursor: default; }
 .dres.success { box-shadow: 0 0 0 2px var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
 .dmark { position: absolute; right: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; background: var(--text); color: var(--ground); display: flex; align-items: center; justify-content: center; }
 @media (prefers-reduced-motion: reduce) { .switch, .switch span { transition: none; } }
+
+/* P04 Editor de dado */
+.face { display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 22%; background: var(--raised); color: var(--dcustom);
+  box-shadow: inset 0 0 0 2px var(--dcustom); font-family: var(--font-display); font-weight: 800; overflow: hidden; }
+.face.filled { background: var(--dcustom); color: var(--ground); box-shadow: none; }
+.face img { object-fit: contain; }
+.editor-preview { min-height: 220px; gap: 12px; }
+.shake { display: inline-flex; animation: shake 450ms ease-in-out; }
+@keyframes shake { 0%,100% { transform: none } 20% { transform: rotate(-14deg) scale(.9) } 50% { transform: rotate(12deg) scale(1.05) } 80% { transform: rotate(-6deg) } }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }
+.sub { font: 700 18px var(--font-display); margin-top: 4px; }
+.faces { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.facerow { display: grid; grid-template-columns: 44px 140px 1fr; align-items: center; gap: 8px; background: var(--surface); border-radius: 16px; padding: 6px 8px; }
+.facerow.on { box-shadow: inset 0 0 0 2px var(--dcustom); }
+.fnum { height: 44px; font: 800 16px var(--font-display); border-radius: 12px; }
+.facerow select { height: 44px; border-radius: 12px; border: 0; background: var(--soft); color: var(--text); font: inherit; font-size: 14px; padding: 0 10px; min-width: 0; }
+.fval { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.fval input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 0; background: var(--soft); color: var(--text); font: inherit; padding: 0 12px; }
+.fval input::placeholder { color: var(--dim); }
+.fpick { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px; border-radius: 12px; background: var(--soft); min-width: 0; flex: 1; }
+.fpick span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.fpick.img { flex: none; width: 44px; justify-content: center; padding: 0; }
+.fpick img { object-fit: contain; border-radius: 6px; }
+.dash { color: var(--dim); padding-left: 8px; }
+.ferr.full { grid-column: 1 / -1; }
+.error ul { margin: 6px 0 0 18px; }
+.symgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.symbtn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; min-height: 72px; border-radius: 14px; background: var(--surface); font-size: 12px; color: var(--lilac-soft); }
+.symbtn svg { color: var(--text); }
+.symbtn.sel { box-shadow: inset 0 0 0 2px var(--dcustom); background: var(--raised); }
+@media (max-width: 360px) { .facerow { grid-template-columns: 36px 116px 1fr; } }
+
+/* Mis dados en hojas y resultados */
+.dielist { display: flex; flex-direction: column; gap: 8px; }
+.dieopt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 12px; border-radius: 16px; background: var(--surface); text-align: left; }
+.dieopt.sel { box-shadow: inset 0 0 0 2px var(--dcustom); background: var(--raised); }
+.dfaces { display: flex; gap: 4px; flex: none; }
+.dname { flex: 1; min-width: 0; font: 700 16px var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dmeta { font-size: 13px; color: var(--muted); flex: none; }
+.typerow { grid-template-columns: repeat(4, 1fr); }
+.tally { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; }
+.tally .tl { display: inline-flex; align-items: center; gap: 6px; color: var(--text); }
+.tally .tl b { font: 800 18px var(--font-display); }
+.tally .tl span { font-size: 13px; color: var(--muted); }
+.tally .tl img { object-fit: contain; }
+.tally.big .tl b { font-size: 48px; line-height: 1; color: var(--bright); }
+.tally.big .tl span { font-size: 15px; }
+.tally.big { padding: 8px 0; }

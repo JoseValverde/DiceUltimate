@@ -1,15 +1,12 @@
 // Guardado en el dispositivo. En la V1 todo vive aquí: no hay servidor.
-import { isSpec, type DieOutcome, type Spec } from './advanced'
+import { isSpec, type Spec, type SpecResult } from './advanced'
 
 /** Una tirada ya hecha, para el resultado y el historial de P01. */
-export interface RollRecord {
+export interface RollRecord extends SpecResult {
   id: string
   at: number
   name?: string
   spec: Spec
-  dice: DieOutcome[]
-  total: number
-  successes: number | null
 }
 
 const KEY_HISTORY = 'dice-rooms:history:v2'

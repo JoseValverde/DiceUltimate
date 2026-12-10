@@ -5,7 +5,10 @@ import { AdvancedRoll, type SaveDraft } from './screens/AdvancedRoll'
 import { Icon, type IconName } from './components/Icon'
 import { useLibrary } from './lib/useLibrary'
 import { collections, makeRoll, type SavedRoll } from './lib/library'
-import type { Spec } from './lib/advanced'
+import { group, type Spec } from './lib/advanced'
+import { useDice } from './lib/useDice'
+import { faceLabel, newDie, type CustomDie } from './lib/customDice'
+import { DieEditor } from './screens/DieEditor'
 
 type Tab = 'tirar' | 'bib' | 'aj'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -16,17 +19,30 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
 
 /** P02 abierta: con qué tirada empieza y, si edita, cuál de la biblioteca. */
 interface AdvancedState { spec: Spec; editing: SavedRoll | null; from: Tab; key: number }
+interface EditorState { die: CustomDie; isNew: boolean; from: Tab; key: number }
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('tirar')
   const [request, setRequest] = useState<RollRequest | null>(null)
   const [advanced, setAdvanced] = useState<AdvancedState | null>(null)
+  const [editor, setEditor] = useState<EditorState | null>(null)
+  const [libTab, setLibTab] = useState<'rolls' | 'dice'>('rolls')
   const { rolls, setRolls, saveFailed } = useLibrary()
-  const cols = useMemo(() => collections(rolls), [rolls])
+  const { dice, setDice, map: diceMap, saveFailed: diceSaveFailed } = useDice()
+  const cols = useMemo(() => [...new Set([...collections(rolls), ...dice.map((d) => d.collection).filter(Boolean)])].sort((a, b) => a.localeCompare(b)), [rolls, dice])
 
-  const go = (t: Tab) => { setAdvanced(null); setTab(t) }
+  const go = (t: Tab) => { setAdvanced(null); setEditor(null); setTab(t) }
   const rollNow = (spec: Spec, name?: string) => { setRequest({ key: Date.now(), spec, name }); go('tirar') }
   const openAdvanced = (spec: Spec, editing: SavedRoll | null = null) => setAdvanced({ spec, editing, from: tab, key: Date.now() })
+
+  const openEditor = (die: CustomDie | null) => setEditor({ die: die ?? newDie(), isNew: !die, from: tab, key: Date.now() })
+  const saveDie = (d: CustomDie) => {
+    setDice((ds) => (ds.some((x) => x.id === d.id) ? ds.map((x) => (x.id === d.id ? d : x)) : [d, ...ds]))
+    setLibTab('dice')
+    go('bib')
+  }
+  const rollDie = (d: CustomDie, count = 1) =>
+    rollNow({ groups: [group('custom', count, { dieId: d.id, mode: d.faces.some((f) => faceLabel(f)) ? 'symbols' : 'sum' })], modifier: 0 }, d.name)
 
   const save = (d: SaveDraft) => {
     const editing = advanced?.editing
@@ -35,6 +51,7 @@ export default function App() {
     } else {
       setRolls((rs) => [makeRoll(d), ...rs])
     }
+    setLibTab('rolls')
     go('bib')
   }
 
@@ -50,14 +67,17 @@ export default function App() {
         ))}
       </nav>
       <main className="main">
-        {advanced ? (
-          <AdvancedRoll key={advanced.key} initial={advanced.spec} editing={advanced.editing} collections={cols}
+        {editor ? (
+          <DieEditor key={editor.key} initial={editor.die} isNew={editor.isNew} collections={cols} onBack={() => go(editor.from)} onSave={saveDie} />
+        ) : advanced ? (
+          <AdvancedRoll key={advanced.key} initial={advanced.spec} editing={advanced.editing} collections={cols} dice={diceMap}
             onBack={() => go(advanced.from)} onRoll={rollNow} onSave={save} />
         ) : (
           <>
-            {tab === 'tirar' && <QuickRoll request={request} onAdvanced={(spec) => openAdvanced(spec)} />}
+            {tab === 'tirar' && <QuickRoll request={request} onAdvanced={(spec) => openAdvanced(spec)} dice={diceMap} diceList={dice} onNewDie={() => openEditor(null)} />}
             {tab === 'bib' && (
-              <Library rolls={rolls} setRolls={setRolls} saveFailed={saveFailed}
+              <Library key={libTab} initialTab={libTab} rolls={rolls} setRolls={setRolls} dice={dice} setDice={setDice} diceMap={diceMap} saveFailed={saveFailed || diceSaveFailed}
+                onNewDie={() => openEditor(null)} onEditDie={(d) => openEditor(d)} onPlayDie={(d) => rollDie(d)}
                 onPlay={(r) => rollNow(r.spec, r.name)}
                 onEdit={(r) => openAdvanced(r.spec, r)}
                 onNew={() => openAdvanced({ groups: [], modifier: 0 })} />

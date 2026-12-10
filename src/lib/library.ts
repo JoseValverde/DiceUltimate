@@ -1,6 +1,7 @@
 // Mi biblioteca: tiradas guardadas en el dispositivo (V1, sin servidor).
 import { READ_ORDER, type DieType, type Pool } from './dice'
-import { isSpec, poolToSpec, specFormula, type Spec } from './advanced'
+import { isSpec, poolToSpec, specFormula, type DiceMap, type GroupType, type Spec } from './advanced'
+import type { CustomDie } from './customDice'
 
 export interface SavedRoll {
   id: string
@@ -82,26 +83,27 @@ function norm(s: string): string {
 }
 
 /** Busca por nombre, colección o fórmula, sin distinguir mayúsculas ni acentos. */
-export function filterRolls(rolls: SavedRoll[], query: string, collection: string | null): SavedRoll[] {
+export function filterRolls(rolls: SavedRoll[], query: string, collection: string | null, dice: DiceMap = {}): SavedRoll[] {
   const q = norm(query.trim())
   return rolls
     .filter((r) => collection === null || r.collection === collection)
-    .filter((r) => !q || norm(`${r.name} ${r.collection} ${specFormula(r.spec)}`).includes(q))
+    .filter((r) => !q || norm(`${r.name} ${r.collection} ${specFormula(r.spec, dice)}`).includes(q))
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 /** Dado principal (el de más caras) para la miniatura, y cuántos dados hay. */
-export function thumb(r: SavedRoll): { type: DieType; count: number } | null {
-  const types = new Set(r.spec.groups.map((g) => g.type))
-  const type = READ_ORDER.find((t) => types.has(t))
+export function thumb(r: SavedRoll): { type: GroupType; count: number } | null {
+  const types = new Set<GroupType>(r.spec.groups.map((g) => g.type))
+  const type: GroupType | undefined = READ_ORDER.find((t) => types.has(t)) ?? (types.has('custom') ? 'custom' : undefined)
   return type ? { type, count: r.spec.groups.reduce((n, g) => n + g.count, 0) } : null
 }
 
 /** JSON de una tirada, en el formato de pack que usará P16. */
-export function exportJson(rolls: SavedRoll[]): string {
+export function exportJson(rolls: SavedRoll[], dice: CustomDie[] = []): string {
   return JSON.stringify({
     format: 'dice-rooms-pack',
     version: 1,
+    dice: dice.map(({ id, name, collection, faces }) => ({ id, name, collection, faces })),
     rolls: rolls.map(({ name, collection, spec }) => ({ name, collection, groups: spec.groups, modifier: spec.modifier })),
   }, null, 2)
 }

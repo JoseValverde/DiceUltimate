@@ -1,7 +1,11 @@
 // P01 · Tirada rápida. La app abre aquí, sin introducción.
 import { useEffect, useRef, useState } from 'react'
-import { DIE_TYPES, diceCount, formula, type DieType, type Pool } from '../lib/dice'
-import { isSimple, onlySuccesses, poolToSpec, rollSpec, specFormula, specToPool, type Spec } from '../lib/advanced'
+import { DIE_TYPES, diceCount, formula, type Pool } from '../lib/dice'
+import { group, isSimple, onlySuccesses, onlySymbols, poolToSpec, rollSpec, specFormula, specToPool, type DiceMap, type GroupType, type Spec } from '../lib/advanced'
+import { faceLabel, type CustomDie } from '../lib/customDice'
+import { FaceView, SymbolIcon } from '../components/FaceView'
+import { Sheet } from '../components/Sheet'
+import { Stepper } from '../components/DicePicker'
 import { loadHistory, saveHistory, HISTORY_LIMIT, type RollRecord } from '../lib/storage'
 import { newId } from '../lib/library'
 import { DIE_COLOR, DieIcon } from '../components/DieIcon'
@@ -21,14 +25,71 @@ function prefersReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-export function QuickRoll({ request, onAdvanced }: { request?: RollRequest | null; onAdvanced: (spec: Spec) => void }) {
+/** Hoja «Mi dado»: elegir uno de tus dados y cuántos tirar. */
+function MyDiceSheet({ dice, onRoll, onNew, onClose }: { dice: CustomDie[]; onRoll: (d: CustomDie, count: number) => void; onNew: () => void; onClose: () => void }) {
+  const [count, setCount] = useState(1)
+  return (
+    <Sheet title="Mi dado" onClose={onClose}>
+      {dice.length === 0 ? (
+        <>
+          <p className="sheet-text">Todavía no tienes dados propios. Crea uno con símbolos, números o tus propias imágenes.</p>
+          <button className="btn-primary wide" onClick={onNew}>Crear mi primer dado</button>
+        </>
+      ) : (
+        <>
+          <Stepper label="Cuántos" value={count} min={1} max={20} onChange={setCount} />
+          <div className="dielist">
+            {dice.map((d) => (
+              <button key={d.id} className="dieopt" onClick={() => onRoll(d, count)}>
+                <span className="dfaces">{d.faces.slice(0, 3).map((f, i) => <FaceView key={i} face={f} size={26} />)}</span>
+                <span className="dname">{d.name}</span>
+                <span className="dmeta">Tirar {count}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </Sheet>
+  )
+}
+
+/** Símbolos contados, con su icono si lo hay. */
+function SymbolTally({ symbols, dice, big }: { symbols: { label: string; count: number }[]; dice: DiceMap; big?: boolean }) {
+  const iconFor = (label: string) => {
+    for (const d of Object.values(dice)) for (const f of d.faces) if (faceLabel(f) === label) return f
+    return null
+  }
+  if (!symbols.length) return <div className="succ">Ningún símbolo</div>
+  return (
+    <div className={`tally ${big ? 'big' : ''}`}>
+      {symbols.map((s) => {
+        const f = iconFor(s.label)
+        return (
+          <span key={s.label} className="tl">
+            {f?.kind === 'symbol' && f.symbol ? <SymbolIcon id={f.symbol} size={big ? 34 : 20} /> : f?.kind === 'image' && f.image ? <img src={f.image} alt="" width={big ? 34 : 20} height={big ? 34 : 20} /> : null}
+            <b>{s.count}</b><span>{s.label}</span>
+          </span>
+        )
+      })}
+    </div>
+  )
+}
+
+export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie }: {
+  request?: RollRequest | null
+  onAdvanced: (spec: Spec) => void
+  dice: DiceMap
+  diceList: CustomDie[]
+  onNewDie: () => void
+}) {
   const [pool, setPool] = useState<Pool>({})
   const [modifier, setModifier] = useState(0)
   const [history, setHistory] = useState<RollRecord[]>(() => loadHistory())
   const [rolling, setRolling] = useState(false)
   const timer = useRef<number | undefined>(undefined)
   const handled = useRef<number | null>(null)
-  const [rollingTypes, setRollingTypes] = useState<DieType[]>([])
+  const [rollingTypes, setRollingTypes] = useState<GroupType[]>([])
+  const [mySheet, setMySheet] = useState(false)
   const last = history[0]
   const count = diceCount(pool)
 
@@ -38,7 +99,7 @@ export function QuickRoll({ request, onAdvanced }: { request?: RollRequest | nul
   const doRoll = (spec: Spec = poolToSpec(pool, modifier), name?: string) => {
     if (spec.groups.length === 0) return
     window.clearTimeout(timer.current)
-    const result: RollRecord = { id: newId(), at: Date.now(), name, spec, ...rollSpec(spec) }
+    const result: RollRecord = { id: newId(), at: Date.now(), name, spec, ...rollSpec(spec, undefined, dice) }
     const finish = () => {
       setHistory((h) => [result, ...h].slice(0, HISTORY_LIMIT))
       setRolling(false)
@@ -77,6 +138,7 @@ export function QuickRoll({ request, onAdvanced }: { request?: RollRequest | nul
 
   const rollingPool = rolling ? [...new Set(rollingTypes)] : []
   const succOnly = last ? onlySuccesses(last.spec) : false
+  const symOnly = last ? onlySymbols(last.spec) : false
 
   return (
     <section className="screen quick">
@@ -89,29 +151,33 @@ export function QuickRoll({ request, onAdvanced }: { request?: RollRequest | nul
         {rolling ? (
           <div className="tumble" aria-label="Tirando">
             {rollingPool.slice(0, 4).map((t, i) => (
-              <span key={t} className="tb" style={{ animationDelay: `${i * 60}ms`, color: DIE_COLOR[t as DieType] }}>
-                <DieIcon kind={t as DieType} size={56} filled />
+              <span key={t} className="tb" style={{ animationDelay: `${i * 60}ms`, color: DIE_COLOR[t] }}>
+                <DieIcon kind={t} size={56} filled />
               </span>
             ))}
           </div>
         ) : last ? (
           <>
             {last.name && <div className="rname">{last.name}</div>}
-            <div className="total">{succOnly ? last.successes : last.total}</div>
+            {symOnly && last.symbols ? <SymbolTally symbols={last.symbols} dice={dice} big /> : <div className="total">{succOnly ? last.successes : last.total}</div>}
+            {!symOnly && last.symbols && <SymbolTally symbols={last.symbols} dice={dice} />}
             {succOnly && <div className="succ">{last.successes === 1 ? 'éxito' : 'éxitos'}</div>}
             {!succOnly && last.successes !== null && <div className="succ">{last.successes} {last.successes === 1 ? 'éxito' : 'éxitos'}</div>}
             <div className="break">
               {last.dice.slice(0, 12).map((d, i) => (
                 <span key={i} className={`dres ${d.dropped ? 'dropped' : ''} ${d.success ? 'success' : ''}`} style={{ ['--c' as string]: DIE_COLOR[d.type] }}
-                  title={`${d.type}: ${d.rolls.join(' → ')}${d.dropped ? ' (descartado)' : ''}`}>
-                  <DieIcon kind={d.type} size={44} filled label={d.value} />
+                  title={d.type === 'custom' ? undefined : `${d.type}: ${d.rolls.join(' → ')}${d.dropped ? ' (descartado)' : ''}`}>
+                  {d.type === 'custom'
+                    ? <FaceView face={(d.dieId && dice[d.dieId]?.faces[d.face ?? 0]) || { kind: 'blank' }} size={40} filled />
+                    : <DieIcon kind={d.type} size={44} filled label={d.value} />}
                   {(d.rerolled || d.rolls.length > 1) && <span className="dmark" aria-hidden="true"><Icon name={d.rolls.length > (d.rerolled ? 2 : 1) ? 'burst' : 'reroll'} size={12} width={2.6} /></span>}
                 </span>
               ))}
               {last.dice.length > 12 && <span className="more">+{last.dice.length - 12}</span>}
-              {!succOnly && last.spec.modifier !== 0 && <span className="modr">{signed(last.spec.modifier)}</span>}
+              {!succOnly && !symOnly && last.spec.modifier !== 0 && <span className="modr">{signed(last.spec.modifier)}</span>}
             </div>
-            <div className="formula">{specFormula(last.spec)}</div>
+            {last.missing > 0 && <div className="succ">Un dado de esta tirada ya no existe</div>}
+            <div className="formula">{specFormula(last.spec, dice)}</div>
           </>
         ) : (
           <div className="pick">
@@ -122,7 +188,7 @@ export function QuickRoll({ request, onAdvanced }: { request?: RollRequest | nul
       </div>
 
       <p className="hint">{count ? formula(pool, modifier) : 'Toca un dado para añadirlo'}</p>
-      <DicePicker pool={pool} onChange={setPool} />
+      <DicePicker pool={pool} onChange={setPool} onCustom={() => setMySheet(true)} />
       <ModifierRow value={modifier} onChange={setModifier} />
 
       <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(poolToSpec(pool, modifier))} disabled={count === 0 || rolling}>
@@ -132,12 +198,20 @@ export function QuickRoll({ request, onAdvanced }: { request?: RollRequest | nul
       {history.length > 0 && (
         <div className="hist" aria-label="Últimas tiradas">
           {history.slice(0, 6).map((r) => (
-            <button key={r.id} className="hchip" onClick={() => rollSpecNow(r.spec, r.name)} aria-label={`Repetir ${r.name ?? specFormula(r.spec)}, salió ${onlySuccesses(r.spec) ? `${r.successes} éxitos` : r.total}`}>
+            <button key={r.id} className="hchip" onClick={() => rollSpecNow(r.spec, r.name)} aria-label={`Repetir ${r.name ?? specFormula(r.spec, dice)}`}>
               {[...new Set(r.spec.groups.map((g) => g.type))].slice(0, 3).map((t) => <DieIcon key={t} kind={t} size={18} filled />)}
-              <span>{onlySuccesses(r.spec) ? `${r.successes} éx.` : `${r.spec.modifier ? `${signed(r.spec.modifier)} · ` : ''}${r.total}`}</span>
+              <span>{onlySymbols(r.spec) ? (r.symbols?.[0] ? `${r.symbols[0].count} ${r.symbols[0].label}` : '—') : onlySuccesses(r.spec) ? `${r.successes} éx.` : `${r.spec.modifier ? `${signed(r.spec.modifier)} · ` : ''}${r.total}`}</span>
             </button>
           ))}
         </div>
+      )}
+      {mySheet && (
+        <MyDiceSheet dice={diceList} onClose={() => setMySheet(false)} onNew={() => { setMySheet(false); onNewDie() }}
+          onRoll={(d, count) => {
+            setMySheet(false)
+            const counts = d.faces.some((f) => faceLabel(f))
+            rollSpecNow({ groups: [group('custom', count, { dieId: d.id, mode: counts ? 'symbols' : 'sum' })], modifier: 0 }, d.name)
+          }} />
       )}
     </section>
   )

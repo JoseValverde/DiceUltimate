@@ -1,5 +1,5 @@
 import { describe as d, expect, it } from 'vitest'
-import { describe, group, isSimple, isSpec, normalizeGroup, poolToSpec, rollSpec, specFormula, specToPool } from './advanced'
+import { describe, group, onlySymbols, isSimple, isSpec, normalizeGroup, poolToSpec, rollSpec, specFormula, specToPool } from './advanced'
 
 /** Generador que devuelve una secuencia fija de valores (1..caras). */
 const seq = (...vals: number[]) => { let i = 0; return () => vals[i++ % vals.length] - 1 }
@@ -70,5 +70,32 @@ d('conversión', () => {
   it('valida', () => {
     expect(isSpec(poolToSpec({ d6: 1 }))).toBe(true)
     expect(isSpec({ groups: [{ type: 'd7' }], modifier: 0 })).toBe(false)
+  })
+})
+
+d('dados propios', () => {
+  const destino = { id: 'dst', name: 'Destino', collection: '', createdAt: 0, updatedAt: 0, faces: [
+    { kind: 'symbol' as const, symbol: 'exito' }, { kind: 'symbol' as const, symbol: 'critico' }, { kind: 'number' as const, value: 2 }, { kind: 'blank' as const },
+  ] }
+  const dice = { dst: destino }
+  it('cuenta símbolos', () => {
+    const spec = { groups: [group('custom', 4, { dieId: 'dst', mode: 'symbols' })], modifier: 0 }
+    const r = rollSpec(spec, seq(1, 1, 2, 4), dice)
+    expect(r.symbols).toEqual([{ label: 'Éxito', count: 2 }, { label: 'Crítico', count: 1 }])
+    expect(r.dice.map((x) => x.face)).toEqual([0, 0, 1, 3])
+    expect(onlySymbols(spec)).toBe(true)
+    expect(describe(spec, dice)).toBe('Tira 4 × Destino y cuenta cada símbolo.')
+  })
+  it('suma los valores de las caras', () => {
+    const r = rollSpec({ groups: [group('custom', 2, { dieId: 'dst' })], modifier: 1 }, seq(3, 3), dice)
+    expect(r.total).toBe(5)
+  })
+  it('un dado borrado no rompe la tirada', () => {
+    const r = rollSpec({ groups: [group('custom', 2, { dieId: 'otro' }), group('d6', 1)], modifier: 0 }, seq(4), dice)
+    expect(r.missing).toBe(1)
+    expect(r.total).toBe(4)
+  })
+  it('no permite reglas de dados estándar en dados propios', () => {
+    expect(normalizeGroup(group('custom', 2, { dieId: 'dst', mode: 'high', explode: true, reroll: 2 }), dice)).toMatchObject({ mode: 'sum', explode: false, reroll: 0 })
   })
 })

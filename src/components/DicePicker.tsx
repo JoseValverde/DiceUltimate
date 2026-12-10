@@ -18,7 +18,7 @@ export function signed(n: number): string {
   return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0'
 }
 
-export function DicePicker({ pool, onChange, showCustom = true }: { pool: Pool; onChange: (p: Pool) => void; showCustom?: boolean }) {
+export function DicePicker({ pool, onChange, onCustom }: { pool: Pool; onChange: (p: Pool) => void; onCustom?: () => void }) {
   return (
     <div className="grid">
       {DIE_TYPES.map((t) => {
@@ -38,9 +38,9 @@ export function DicePicker({ pool, onChange, showCustom = true }: { pool: Pool; 
           </div>
         )
       })}
-      {showCustom && (
+      {onCustom && (
         <div className="tile" style={{ ['--c' as string]: DIE_COLOR.custom }}>
-          <button type="button" className="tile-add" disabled title="Tus dados llegarán con el editor de dados">
+          <button type="button" className="tile-add" onClick={onCustom} aria-label="Mi dado: tirar uno de tus dados">
             <DieIcon kind="custom" size={42} />
             <span className="tn">Mi dado</span>
           </button>
