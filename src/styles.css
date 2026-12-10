@@ -112,6 +112,9 @@ button:disabled { cursor: default; }
 
 .soon { color: var(--muted); }
 
+/* Tirar: en móvil las dos columnas se funden en una sola. */
+.qleft, .qright, .qmod { display: contents; }
+
 /* Tableta y escritorio: barra lateral */
 @media (min-width: 768px) {
   .app { flex-direction: row; }
@@ -122,7 +125,24 @@ button:disabled { cursor: default; }
   .main { padding: 0; }
   .screen { max-width: 560px; padding-top: 28px; }
 }
+/* Tableta en horizontal y escritorio: Tirar a dos columnas (resultado ~55 %, controles a la derecha). */
+@media (min-width: 900px) {
+  .screen.quick { max-width: 1180px; display: grid; grid-template-columns: minmax(0, 55fr) minmax(320px, 45fr); gap: 24px; align-items: start; padding: 28px 28px 24px; }
+  .qleft { display: flex; flex-direction: column; gap: 12px; position: sticky; top: 28px; height: calc(100vh - 56px); }
+  .app.with-ad .qleft { height: calc(100vh - 132px); }
+  .qleft .area { flex: 1; min-height: 0; }
+  .qleft .total { font-size: 150px; }
+  .qright { display: flex; flex-direction: column; gap: 12px; padding-top: 60px; }
+  .qmod { display: block; }
+  .qright .hint { order: 1; }
+  .qright .grid { order: 2; }
+  .qright .bonuses { order: 3; }
+  .qright .qmod { order: 4; }
+  .qright .cta { order: 5; }
+  .qright .hist { order: 6; flex-wrap: wrap; overflow: visible; }
+}
 @media (min-width: 1200px) {
+  .screen.quick { grid-template-columns: minmax(0, 1fr) 440px; }
   .nav { width: 232px; padding: 28px 16px; }
   .nav .brand { display: block; font: 800 22px var(--font-display); color: var(--bright); padding: 0 14px 18px; }
   .nav button { flex-direction: row; justify-content: flex-start; gap: 12px; font-size: 15px; padding: 12px 14px; }

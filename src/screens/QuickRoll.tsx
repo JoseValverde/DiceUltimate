@@ -173,6 +173,8 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
 
   return (
     <section className="screen quick">
+      {/* Móvil: una columna. Tableta y escritorio: resultado a la izquierda, controles a la derecha. */}
+      <div className="qleft">
       <header className="hd">
         <h1>{tr('quick.title')}</h1>
         <button className="pill" onClick={() => onAdvanced(current())}>{tr('quick.advanced')}</button>
@@ -238,6 +240,9 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
         </div>
       </div>
 
+      </div>
+
+      <div className="qright">
       <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(current())} disabled={count === 0 || rolling}>
         {rolling ? tr('quick.rollingBtn') : tr('quick.roll')}
       </button>
@@ -267,7 +272,8 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
           })}
         </div>
       )}
-      <ModifierRow label={tr('quick.bonusAll')} value={modifier} onChange={setModifier} />
+      <div className="qmod"><ModifierRow label={tr('quick.bonusAll')} value={modifier} onChange={setModifier} /></div>
+      </div>
 
 
       {mySheet && (
