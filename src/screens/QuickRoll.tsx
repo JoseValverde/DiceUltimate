@@ -238,6 +238,10 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
         </div>
       </div>
 
+      <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(current())} disabled={count === 0 || rolling}>
+        {rolling ? tr('quick.rollingBtn') : tr('quick.roll')}
+      </button>
+
       <p className="hint">{count ? specFormula(current(), dice) : tr('quick.hint')}</p>
       <DicePicker pool={pool} onChange={setPool} onCustom={() => setMySheet(true)}
         mine={mine ? { name: dice[mine.dieId].name, count: mine.count } : null}
@@ -255,9 +259,6 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
       )}
       <ModifierRow label={tr('quick.bonusAll')} value={modifier} onChange={setModifier} />
 
-      <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(current())} disabled={count === 0 || rolling}>
-        {rolling ? tr('quick.rollingBtn') : tr('quick.roll')}
-      </button>
 
       {history.length > 0 && (
         <div className="hist" aria-label={tr('quick.history')}>
