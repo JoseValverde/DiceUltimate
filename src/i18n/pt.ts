@@ -27,6 +27,8 @@ export const pt: Messages = {
   "picker.remove": "Tirar um {die}",
   "picker.myDie": "Meu dado",
   "picker.myDieAria": "Meu dado: rolar um dos seus dados",
+  "quick.choose": "Escolher",
+  "picker.myDieChosen": "Meu dado: {name} ×{n}. Toque para trocá-lo",
   "picker.modifier": "Modificador",
   "quick.noDice": "Você ainda não tem dados próprios. Crie um com símbolos, números ou suas próprias imagens.",
   "quick.createFirstDie": "Criar meu primeiro dado",

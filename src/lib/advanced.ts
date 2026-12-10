@@ -76,6 +76,30 @@ export function specToPool(spec: Spec): Pool {
   return pool
 }
 
+/** Tu dado elegido en Tirar: cuál y cuántos. */
+export interface MyPick { dieId: string; count: number }
+
+/** Grupo de un dado propio: cuenta símbolos si alguna cara tiene etiqueta; si no, suma. */
+export function customGroup(dieId: string, count: number, dice: DiceMap = {}): Group {
+  const counts = (dice[dieId]?.faces ?? []).some((f) => !!faceLabel(f))
+  return group('custom', count, { dieId, mode: counts ? 'symbols' : 'sum' })
+}
+
+/** Tirada de Tirar: los dados normales, más tu dado si hay uno elegido. */
+export function selectionToSpec(pool: Pool, mine: MyPick | null, modifier = 0, dice: DiceMap = {}): Spec {
+  const spec = poolToSpec(pool, modifier)
+  if (mine && mine.count > 0 && dice[mine.dieId]) spec.groups.push(customGroup(mine.dieId, mine.count, dice))
+  return spec
+}
+
+/** Si la tirada cabe en Tirar (dados normales que solo suman y como mucho un dado propio), la devuelve como selección. */
+export function specToSelection(spec: Spec): { pool: Pool; mine: MyPick | null } | null {
+  const custom = spec.groups.filter((g) => g.type === 'custom')
+  const rest = { ...spec, groups: spec.groups.filter((g) => g.type !== 'custom') }
+  if (custom.length > 1 || !isSimple(rest) || (custom[0] && !custom[0].dieId)) return null
+  return { pool: specToPool(rest), mine: custom[0] ? { dieId: custom[0].dieId!, count: custom[0].count } : null }
+}
+
 /** Caras del grupo: las del tipo estándar o las del dado propio (0 si ya no existe). */
 export function groupSides(g: Group, dice: DiceMap = {}): number {
   if (g.type === 'custom') return g.dieId ? dice[g.dieId]?.faces.length ?? 0 : 0

@@ -27,6 +27,8 @@ export const de: Messages = {
   "picker.remove": "Einen {die} entfernen",
   "picker.myDie": "Mein Würfel",
   "picker.myDieAria": "Mein Würfel: einen deiner Würfel werfen",
+  "quick.choose": "Auswählen",
+  "picker.myDieChosen": "Mein Würfel: {name} ×{n}. Tippen zum Ändern",
   "picker.modifier": "Modifikator",
   "quick.noDice": "Du hast noch keine eigenen Würfel. Erstelle einen mit Symbolen, Zahlen oder eigenen Bildern.",
   "quick.createFirstDie": "Meinen ersten Würfel erstellen",

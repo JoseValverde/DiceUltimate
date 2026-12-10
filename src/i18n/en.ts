@@ -27,6 +27,8 @@ export const en: Messages = {
   "picker.remove": "Remove one {die}",
   "picker.myDie": "My die",
   "picker.myDieAria": "My die: roll one of your dice",
+  "quick.choose": "Choose",
+  "picker.myDieChosen": "My die: {name} ×{n}. Tap to change it",
   "picker.modifier": "Modifier",
   "quick.noDice": "You don’t have any custom dice yet. Create one with symbols, numbers or your own images.",
   "quick.createFirstDie": "Create my first die",

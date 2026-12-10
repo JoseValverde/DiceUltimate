@@ -1,7 +1,7 @@
 // P01 · Tirada rápida. La app abre aquí, sin introducción.
 import { useEffect, useRef, useState } from 'react'
 import { DIE_TYPES, diceCount, formula, type Pool } from '../lib/dice'
-import { group, isSimple, onlySuccesses, onlySymbols, poolToSpec, rollSpec, specFormula, specToPool, type DiceMap, type GroupType, type Spec } from '../lib/advanced'
+import { onlySuccesses, onlySymbols, rollSpec, selectionToSpec, specFormula, specToSelection, type DiceMap, type GroupType, type MyPick, type Spec } from '../lib/advanced'
 import { faceLabel, type CustomDie } from '../lib/customDice'
 import { FaceView, SymbolIcon } from '../components/FaceView'
 import { Sheet } from '../components/Sheet'
@@ -19,15 +19,17 @@ const ROLL_MS = 700
 
 /** Tirada pedida desde otra pantalla (p. ej., Mi biblioteca). */
 export interface RollRequest { key: number; spec: Spec; name?: string }
+/** Dado recién creado desde Tirar: vuelve ya elegido. */
+export interface PickRequest { key: number; dieId: string }
 
 
 function prefersReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
-/** Hoja «Mi dado»: elegir uno de tus dados y cuántos tirar. */
-function MyDiceSheet({ dice, onRoll, onNew, onClose }: { dice: CustomDie[]; onRoll: (d: CustomDie, count: number) => void; onNew: () => void; onClose: () => void }) {
-  const [count, setCount] = useState(1)
+/** Hoja «Mi dado»: elegir uno de tus dados y cuántos. Se queda elegido, como un d6. */
+function MyDiceSheet({ dice, current, onPick, onNew, onClose }: { dice: CustomDie[]; current: MyPick | null; onPick: (d: CustomDie, count: number) => void; onNew: () => void; onClose: () => void }) {
+  const [count, setCount] = useState(current?.count ?? 1)
   return (
     <Sheet title={tr('picker.myDie')} onClose={onClose}>
       {dice.length === 0 ? (
@@ -39,14 +41,18 @@ function MyDiceSheet({ dice, onRoll, onNew, onClose }: { dice: CustomDie[]; onRo
         <>
           <Stepper label={tr('quick.howMany')} value={count} min={1} max={20} onChange={setCount} />
           <div className="dielist">
-            {dice.map((d) => (
-              <button key={d.id} className="dieopt" onClick={() => onRoll(d, count)}>
-                <span className="dfaces">{d.faces.slice(0, 3).map((f, i) => <FaceView key={i} face={f} size={26} />)}</span>
-                <span className="dname">{d.name}</span>
-                <span className="dmeta">{tr('quick.rollN', { n: count })}</span>
-              </button>
-            ))}
+            {dice.map((d) => {
+              const on = current?.dieId === d.id
+              return (
+                <button key={d.id} className={`dieopt ${on ? 'sel' : ''}`} aria-pressed={on} onClick={() => onPick(d, count)}>
+                  <span className="dfaces">{d.faces.slice(0, 3).map((f, i) => <FaceView key={i} face={f} size={26} />)}</span>
+                  <span className="dname">{d.name}</span>
+                  <span className="dmeta">{on ? <Icon name="check" size={18} /> : tr('quick.choose')}</span>
+                </button>
+              )
+            })}
           </div>
+          <button className="btn wide" onClick={onNew}>{tr('lib.newDie')}</button>
         </>
       )}
     </Sheet>
@@ -75,9 +81,10 @@ function SymbolTally({ symbols, dice, big }: { symbols: { label: string; count: 
   )
 }
 
-export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, settings }: {
+export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie, settings }: {
   settings: Settings
   request?: RollRequest | null
+  pick?: PickRequest | null
   onAdvanced: (spec: Spec) => void
   dice: DiceMap
   diceList: CustomDie[]
@@ -91,13 +98,18 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
   const handled = useRef<number | null>(null)
   const [rollingTypes, setRollingTypes] = useState<GroupType[]>([])
   const [mySheet, setMySheet] = useState(false)
+  const [picked, setMine] = useState<MyPick | null>(null)
+  const handledPick = useRef<number | null>(null)
+  // Si el dado elegido se borra, deja de estar elegido.
+  const mine = picked && dice[picked.dieId] ? picked : null
   const last = history[0]
-  const count = diceCount(pool)
+  const count = diceCount(pool) + (mine?.count ?? 0)
+  const current = () => selectionToSpec(pool, mine, modifier, dice)
 
   useEffect(() => saveHistory(history), [history])
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const doRoll = (spec: Spec = poolToSpec(pool, modifier), name?: string) => {
+  const doRoll = (spec: Spec, name?: string) => {
     if (spec.groups.length === 0) return
     window.clearTimeout(timer.current)
     const result: RollRecord = { id: newId(), at: Date.now(), name, spec, ...rollSpec(spec, undefined, dice) }
@@ -112,12 +124,19 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
     timer.current = window.setTimeout(finish, ROLL_MS)
   }
 
-  /** Repite una tirada; si es simple, la carga también en el selector. */
+  /** Tira; si la tirada cabe en Tirar, la deja también elegida para repetirla con el botón. */
   const rollSpecNow = (spec: Spec, name?: string) => {
     setRollingTypes(spec.groups.map((g) => g.type))
-    if (isSimple(spec)) { setPool(specToPool(spec)); setModifier(spec.modifier) }
+    const sel = specToSelection(spec)
+    if (sel) { setPool(sel.pool); setMine(sel.mine); setModifier(spec.modifier) }
     doRoll(spec, name)
   }
+
+  useEffect(() => {
+    if (!pick || handledPick.current === pick.key) return
+    handledPick.current = pick.key
+    setMine({ dieId: pick.dieId, count: 1 })
+  })
 
   useEffect(() => {
     if (!request || handled.current === request.key) return
@@ -129,10 +148,10 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLElement && e.target.closest('input, textarea, button, [role=dialog]')) return
-      if (e.code === 'Space') { e.preventDefault(); if (!rolling) rollSpecNow(poolToSpec(pool, modifier)) }
+      if (e.code === 'Space') { e.preventDefault(); if (!rolling && count) rollSpecNow(current()) }
       const i = Number(e.key) - 1
       if (i >= 0 && i < DIE_TYPES.length) setPool((p) => addDie(p, DIE_TYPES[i]))
-      if (e.key === 'Delete' || e.key === 'Backspace') { setPool({}); setModifier(0) }
+      if (e.key === 'Delete' || e.key === 'Backspace') { setPool({}); setMine(null); setModifier(0) }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -146,7 +165,7 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
     <section className="screen quick">
       <header className="hd">
         <h1>{tr('quick.title')}</h1>
-        <button className="pill" onClick={() => onAdvanced(poolToSpec(pool, modifier))}>{tr('quick.advanced')}</button>
+        <button className="pill" onClick={() => onAdvanced(current())}>{tr('quick.advanced')}</button>
       </header>
 
       <div className={`area ${rolling ? 'is-rolling' : ''}`} aria-live="polite">
@@ -191,11 +210,13 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
         )}
       </div>
 
-      <p className="hint">{count ? formula(pool, modifier) : tr('quick.hint')}</p>
-      <DicePicker pool={pool} onChange={setPool} onCustom={() => setMySheet(true)} />
+      <p className="hint">{count ? (mine ? specFormula(current(), dice) : formula(pool, modifier)) : tr('quick.hint')}</p>
+      <DicePicker pool={pool} onChange={setPool} onCustom={() => setMySheet(true)}
+        mine={mine ? { name: dice[mine.dieId].name, count: mine.count } : null}
+        onMineMinus={() => setMine(mine && mine.count > 1 ? { ...mine, count: mine.count - 1 } : null)} />
       <ModifierRow value={modifier} onChange={setModifier} />
 
-      <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(poolToSpec(pool, modifier))} disabled={count === 0 || rolling}>
+      <button className={`cta ${rolling ? 'busy' : ''}`} onClick={() => rollSpecNow(current())} disabled={count === 0 || rolling}>
         {rolling ? tr('quick.rollingBtn') : tr('quick.roll')}
       </button>
 
@@ -210,12 +231,8 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, setti
         </div>
       )}
       {mySheet && (
-        <MyDiceSheet dice={diceList} onClose={() => setMySheet(false)} onNew={() => { setMySheet(false); onNewDie() }}
-          onRoll={(d, count) => {
-            setMySheet(false)
-            const counts = d.faces.some((f) => faceLabel(f))
-            rollSpecNow({ groups: [group('custom', count, { dieId: d.id, mode: counts ? 'symbols' : 'sum' })], modifier: 0 }, d.name)
-          }} />
+        <MyDiceSheet dice={diceList} current={mine} onClose={() => setMySheet(false)} onNew={() => { setMySheet(false); onNewDie() }}
+          onPick={(d, n) => { setMySheet(false); setMine({ dieId: d.id, count: n }) }} />
       )}
     </section>
   )

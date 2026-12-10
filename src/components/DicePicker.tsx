@@ -19,7 +19,11 @@ export function signed(n: number): string {
   return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0'
 }
 
-export function DicePicker({ pool, onChange, onCustom }: { pool: Pool; onChange: (p: Pool) => void; onCustom?: () => void }) {
+export function DicePicker({ pool, onChange, onCustom, mine, onMineMinus }: {
+  pool: Pool; onChange: (p: Pool) => void; onCustom?: () => void
+  /** Tu dado elegido (casilla «Mi dado»): nombre y cuántos. */
+  mine?: { name: string; count: number } | null; onMineMinus?: () => void
+}) {
   return (
     <div className="grid">
       {DIE_TYPES.map((t) => {
@@ -40,11 +44,17 @@ export function DicePicker({ pool, onChange, onCustom }: { pool: Pool; onChange:
         )
       })}
       {onCustom && (
-        <div className="tile" style={{ ['--c' as string]: DIE_COLOR.custom }}>
-          <button type="button" className="tile-add" onClick={onCustom} aria-label={tr('picker.myDieAria')}>
-            <DieIcon kind="custom" size={42} />
-            <span className="tn">{tr('picker.myDie')}</span>
+        <div className={`tile ${mine ? 'sel' : ''}`} style={{ ['--c' as string]: DIE_COLOR.custom }}>
+          <button type="button" className="tile-add" onClick={onCustom} aria-label={mine ? tr('picker.myDieChosen', { name: mine.name, n: mine.count }) : tr('picker.myDieAria')}>
+            <DieIcon kind="custom" size={42} filled={!!mine} />
+            <span className="tn tn-mine">{mine ? mine.name : tr('picker.myDie')}</span>
           </button>
+          {mine && <span className="badge">×{mine.count}</span>}
+          {mine && onMineMinus && (
+            <button type="button" className="minus" onClick={onMineMinus} aria-label={tr('picker.remove', { die: mine.name })}>
+              <Icon name="minus" size={16} width={3} />
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -76,6 +76,7 @@ button:disabled { cursor: default; }
 .tile-add { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: 20px; }
 .tile-add:disabled { opacity: .5; }
 .tn { font: 700 15px var(--font-display); }
+.tn-mine { max-width: 100%; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .badge { position: absolute; top: 6px; left: 6px; min-width: 22px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--c);
   color: var(--ink-on-die); font: 700 12px/18px var(--font-body); text-align: center; pointer-events: none; }
 .minus { position: absolute; top: -6px; right: -6px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }

@@ -1,5 +1,5 @@
 import { describe as d, expect, it } from 'vitest'
-import { describe, group, onlySymbols, isSimple, isSpec, normalizeGroup, poolToSpec, rollSpec, specFormula, specToPool } from './advanced'
+import { describe, group, onlySymbols, selectionToSpec, specToSelection, isSimple, isSpec, normalizeGroup, poolToSpec, rollSpec, specFormula, specToPool } from './advanced'
 
 /** Generador que devuelve una secuencia fija de valores (1..caras). */
 const seq = (...vals: number[]) => { let i = 0; return () => vals[i++ % vals.length] - 1 }
@@ -97,5 +97,22 @@ d('dados propios', () => {
   })
   it('no permite reglas de dados estándar en dados propios', () => {
     expect(normalizeGroup(group('custom', 2, { dieId: 'dst', mode: 'high', explode: true, reroll: 2 }), dice)).toMatchObject({ mode: 'sum', explode: false, reroll: 0 })
+  })
+})
+
+d('Mi dado en Tirar', () => {
+  const dice = { m1: { id: 'm1', name: 'Destino', collection: '', faces: [{ kind: 'symbol' as const, symbol: 'exito' }, { kind: 'blank' as const }], createdAt: 0, updatedAt: 0 } }
+  it('tu dado elegido entra en la tirada junto a los normales', () => {
+    const s = selectionToSpec({ d6: 2 }, { dieId: 'm1', count: 3 }, 1, dice)
+    expect(s.groups.map((g) => [g.type, g.count, g.mode])).toEqual([['d6', 2, 'sum'], ['custom', 3, 'symbols']])
+    expect(s.modifier).toBe(1)
+  })
+  it('un dado borrado no entra', () => {
+    expect(selectionToSpec({}, { dieId: 'nada', count: 1 }, 0, dice).groups).toEqual([])
+  })
+  it('repetir una tirada con tu dado lo deja elegido', () => {
+    expect(specToSelection({ groups: [group('d20', 1), group('custom', 2, { dieId: 'm1', mode: 'symbols' })], modifier: 0 }))
+      .toEqual({ pool: { d20: 1 }, mine: { dieId: 'm1', count: 2 } })
+    expect(specToSelection({ groups: [group('d6', 3, { mode: 'high', n: 1 })], modifier: 0 })).toBeNull()
   })
 })

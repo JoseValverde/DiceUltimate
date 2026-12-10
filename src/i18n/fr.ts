@@ -27,6 +27,8 @@ export const fr: Messages = {
   "picker.remove": "Retirer un {die}",
   "picker.myDie": "Mon dé",
   "picker.myDieAria": "Mon dé : lancer un de vos dés",
+  "quick.choose": "Choisir",
+  "picker.myDieChosen": "Mon dé : {name} ×{n}. Touchez pour le changer",
   "picker.modifier": "Modificateur",
   "quick.noDice": "Vous n’avez pas encore de dés personnalisés. Créez-en un avec des symboles, des chiffres ou vos propres images.",
   "quick.createFirstDie": "Créer mon premier dé",

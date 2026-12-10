@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { tr, type MsgKey } from './i18n'
-import { QuickRoll, type RollRequest } from './screens/QuickRoll'
+import { QuickRoll, type PickRequest, type RollRequest } from './screens/QuickRoll'
 import { Library } from './screens/Library'
 import { AdvancedRoll, type SaveDraft } from './screens/AdvancedRoll'
 import { Icon, type IconName } from './components/Icon'
@@ -32,6 +32,7 @@ interface EditorState { die: CustomDie; isNew: boolean; from: Tab; key: number }
 export default function App() {
   const [tab, setTab] = useState<Tab>('tirar')
   const [request, setRequest] = useState<RollRequest | null>(null)
+  const [pick, setPick] = useState<PickRequest | null>(null)
   const [advanced, setAdvanced] = useState<AdvancedState | null>(null)
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [importing, setImporting] = useState(false)
@@ -50,6 +51,8 @@ export default function App() {
   const openEditor = (die: CustomDie | null) => setEditor({ die: die ?? newDie(), isNew: !die, from: tab, key: Date.now() })
   const saveDie = (d: CustomDie) => {
     setDice((ds) => (ds.some((x) => x.id === d.id) ? ds.map((x) => (x.id === d.id ? d : x)) : [d, ...ds]))
+    // Creado desde Tirar: vuelve a Tirar con el dado ya elegido.
+    if (editor?.isNew && editor.from === 'tirar') { setPick({ key: Date.now(), dieId: d.id }); go('tirar'); return }
     setLibTab('dice')
     go('bib')
   }
@@ -99,7 +102,7 @@ export default function App() {
             onBack={() => go(advanced.from)} onRoll={rollNow} onSave={save} />
         ) : (
           <>
-            {tab === 'tirar' && <QuickRoll request={request} onAdvanced={(spec) => openAdvanced(spec)} dice={diceMap} diceList={dice} onNewDie={() => openEditor(null)} settings={settings} />}
+            {tab === 'tirar' && <QuickRoll request={request} pick={pick} onAdvanced={(spec) => openAdvanced(spec)} dice={diceMap} diceList={dice} onNewDie={() => openEditor(null)} settings={settings} />}
             {tab === 'bib' && (
               <Library key={libTab} initialTab={libTab} rolls={rolls} setRolls={setRolls} dice={dice} setDice={setDice} diceMap={diceMap} saveFailed={saveFailed || diceSaveFailed}
                 onImport={() => setImporting(true)} onNewDie={() => openEditor(null)} onEditDie={(d) => openEditor(d)} onPlayDie={(d) => rollDie(d)}

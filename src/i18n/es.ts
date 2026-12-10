@@ -25,6 +25,8 @@ export const es = {
   "picker.remove": "Quitar un {die}",
   "picker.myDie": "Mi dado",
   "picker.myDieAria": "Mi dado: tirar uno de tus dados",
+  "quick.choose": "Elegir",
+  "picker.myDieChosen": "Mi dado: {name} ×{n}. Toca para cambiarlo",
   "picker.modifier": "Modificador",
   "quick.noDice": "Todavía no tienes dados propios. Crea uno con símbolos, números o tus propias imágenes.",
   "quick.createFirstDie": "Crear mi primer dado",
