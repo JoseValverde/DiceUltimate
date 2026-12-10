@@ -26,5 +26,5 @@ Para iPhone y Android (más adelante): `npx cap add ios` / `npx cap add android`
 | P03 Mi biblioteca | Primera versión (tiradas; los dados llegan con P04) |
 | P04 Editor de dado | Primera versión (número, 36 símbolos, imagen propia o en blanco) |
 | P12 Ajustes y themes | Primera versión (plano o solo números, apariencia, tapete, sonido, vibración, copia de seguridad) |
-| P14 Quitar anuncios | Pendiente (sustituye a P15 Apoyar, descartada el 10/12) |
+| P14 Quitar anuncios | Pantalla y hueco de anuncio listos; falta conectar AdMob y la compra de la tienda (sustituye a P15 Apoyar) |
 | P16 Importar pack | Primera versión (archivo, texto o enlace; formato en `docs/formato-pack.md`) |

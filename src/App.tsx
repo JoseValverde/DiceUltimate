@@ -13,6 +13,9 @@ import { ImportPack } from './screens/ImportPack'
 import { SettingsScreen } from './screens/SettingsScreen'
 import { useSettings } from './lib/useSettings'
 import { exportJson } from './lib/library'
+import { loadPurchase } from './lib/ads'
+import { AdBanner } from './components/AdBanner'
+import { RemoveAds } from './screens/RemoveAds'
 
 type Tab = 'tirar' | 'bib' | 'aj'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -32,12 +35,14 @@ export default function App() {
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [importing, setImporting] = useState(false)
   const { settings, setSettings } = useSettings()
+  const [purchase] = useState(() => loadPurchase())
+  const [removeAds, setRemoveAds] = useState(false)
   const [libTab, setLibTab] = useState<'rolls' | 'dice'>('rolls')
   const { rolls, setRolls, saveFailed } = useLibrary()
   const { dice, setDice, map: diceMap, saveFailed: diceSaveFailed } = useDice()
   const cols = useMemo(() => [...new Set([...collections(rolls), ...dice.map((d) => d.collection).filter(Boolean)])].sort((a, b) => a.localeCompare(b)), [rolls, dice])
 
-  const go = (t: Tab) => { setAdvanced(null); setEditor(null); setImporting(false); setTab(t) }
+  const go = (t: Tab) => { setAdvanced(null); setEditor(null); setImporting(false); setRemoveAds(false); setTab(t) }
   const rollNow = (spec: Spec, name?: string) => { setRequest({ key: Date.now(), spec, name }); go('tirar') }
   const openAdvanced = (spec: Spec, editing: SavedRoll | null = null) => setAdvanced({ spec, editing, from: tab, key: Date.now() })
 
@@ -61,8 +66,11 @@ export default function App() {
     go('bib')
   }
 
+  // Solo en Tirar y Mi biblioteca, nunca en editores, importación ni compra.
+  const showAd = !purchase.adFree && !removeAds && !importing && !editor && !advanced && tab !== 'aj'
+
   return (
-    <div className="app">
+    <div className={`app ${showAd ? 'with-ad' : ''}`}>
       <nav className="nav" aria-label="Secciones">
         <div className="brand">Dice! Rooms</div>
         {TABS.map((t) => (
@@ -73,7 +81,9 @@ export default function App() {
         ))}
       </nav>
       <main className="main">
-        {importing ? (
+        {removeAds ? (
+          <RemoveAds adFree={purchase.adFree} onBack={() => setRemoveAds(false)} />
+        ) : importing ? (
           <ImportPack collections={cols} onBack={() => go('bib')}
             onImported={(newDice, newRolls) => {
               setDice((ds) => [...newDice, ...ds])
@@ -97,7 +107,7 @@ export default function App() {
                 onNew={() => openAdvanced({ groups: [], modifier: 0 })} />
             )}
             {tab === 'aj' && (
-              <SettingsScreen settings={settings} onChange={setSettings} hasData={rolls.length + dice.length > 0}
+              <SettingsScreen settings={settings} onChange={setSettings} adFree={purchase.adFree} onRemoveAds={() => setRemoveAds(true)} hasData={rolls.length + dice.length > 0}
                 onExportAll={() => {
                   const url = URL.createObjectURL(new Blob([exportJson(rolls, dice)], { type: 'application/json' }))
                   const a = Object.assign(document.createElement('a'), { href: url, download: `dice-rooms-copia-${new Date().toISOString().slice(0, 10)}.json` })
@@ -108,6 +118,7 @@ export default function App() {
           </>
         )}
       </main>
+      {showAd && <AdBanner onRemoveAds={() => setRemoveAds(true)} />}
     </div>
   )
 }

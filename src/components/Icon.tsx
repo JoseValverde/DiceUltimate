@@ -9,6 +9,7 @@ const PATHS = {
   reroll: <><path d="M4 12a8 8 0 1 0 2.5-5.8" /><path d="M4 4v4h4" /></>,
   burst: <polygon points="12,2 14.5,9 22,9 16,13.5 18.5,21 12,16.5 5.5,21 8,13.5 2,9 9.5,9" />,
   play: <polygon points="8,5 19,12 8,19" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7" />,
   more: <><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></>,
   search: <><circle cx="11" cy="11" r="6" /><path d="M16 16l4 4" /></>,
   down: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
