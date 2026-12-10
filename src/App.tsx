@@ -10,6 +10,9 @@ import { useDice } from './lib/useDice'
 import { faceLabel, newDie, type CustomDie } from './lib/customDice'
 import { DieEditor } from './screens/DieEditor'
 import { ImportPack } from './screens/ImportPack'
+import { SettingsScreen } from './screens/SettingsScreen'
+import { useSettings } from './lib/useSettings'
+import { exportJson } from './lib/library'
 
 type Tab = 'tirar' | 'bib' | 'aj'
 const TABS: { id: Tab; label: string; icon: IconName }[] = [
@@ -28,6 +31,7 @@ export default function App() {
   const [advanced, setAdvanced] = useState<AdvancedState | null>(null)
   const [editor, setEditor] = useState<EditorState | null>(null)
   const [importing, setImporting] = useState(false)
+  const { settings, setSettings } = useSettings()
   const [libTab, setLibTab] = useState<'rolls' | 'dice'>('rolls')
   const { rolls, setRolls, saveFailed } = useLibrary()
   const { dice, setDice, map: diceMap, saveFailed: diceSaveFailed } = useDice()
@@ -84,7 +88,7 @@ export default function App() {
             onBack={() => go(advanced.from)} onRoll={rollNow} onSave={save} />
         ) : (
           <>
-            {tab === 'tirar' && <QuickRoll request={request} onAdvanced={(spec) => openAdvanced(spec)} dice={diceMap} diceList={dice} onNewDie={() => openEditor(null)} />}
+            {tab === 'tirar' && <QuickRoll request={request} onAdvanced={(spec) => openAdvanced(spec)} dice={diceMap} diceList={dice} onNewDie={() => openEditor(null)} settings={settings} />}
             {tab === 'bib' && (
               <Library key={libTab} initialTab={libTab} rolls={rolls} setRolls={setRolls} dice={dice} setDice={setDice} diceMap={diceMap} saveFailed={saveFailed || diceSaveFailed}
                 onImport={() => setImporting(true)} onNewDie={() => openEditor(null)} onEditDie={(d) => openEditor(d)} onPlayDie={(d) => rollDie(d)}
@@ -93,10 +97,13 @@ export default function App() {
                 onNew={() => openAdvanced({ groups: [], modifier: 0 })} />
             )}
             {tab === 'aj' && (
-              <section className="screen">
-                <header className="hd"><h1>Ajustes</h1></header>
-                <p className="soon">Themes, sonido, vibración e idioma. Llega en el siguiente paso.</p>
-              </section>
+              <SettingsScreen settings={settings} onChange={setSettings} hasData={rolls.length + dice.length > 0}
+                onExportAll={() => {
+                  const url = URL.createObjectURL(new Blob([exportJson(rolls, dice)], { type: 'application/json' }))
+                  const a = Object.assign(document.createElement('a'), { href: url, download: `dice-rooms-copia-${new Date().toISOString().slice(0, 10)}.json` })
+                  a.click()
+                  setTimeout(() => URL.revokeObjectURL(url), 1000)
+                }} />
             )}
           </>
         )}

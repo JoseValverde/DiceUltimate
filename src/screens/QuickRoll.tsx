@@ -8,6 +8,8 @@ import { Sheet } from '../components/Sheet'
 import { Stepper } from '../components/DicePicker'
 import { loadHistory, saveHistory, HISTORY_LIMIT, type RollRecord } from '../lib/storage'
 import { newId } from '../lib/library'
+import { playDiceSound, vibrate } from '../lib/feedback'
+import type { Settings } from '../lib/settings'
 import { DIE_COLOR, DieIcon } from '../components/DieIcon'
 import { DicePicker, ModifierRow, addDie, signed } from '../components/DicePicker'
 import { Icon } from '../components/Icon'
@@ -17,9 +19,6 @@ const ROLL_MS = 700
 /** Tirada pedida desde otra pantalla (p. ej., Mi biblioteca). */
 export interface RollRequest { key: number; spec: Spec; name?: string }
 
-function vibrate() {
-  try { navigator.vibrate?.(30) } catch { /* sin vibración */ }
-}
 
 function prefersReducedMotion() {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -75,7 +74,8 @@ function SymbolTally({ symbols, dice, big }: { symbols: { label: string; count: 
   )
 }
 
-export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie }: {
+export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie, settings }: {
+  settings: Settings
   request?: RollRequest | null
   onAdvanced: (spec: Spec) => void
   dice: DiceMap
@@ -103,9 +103,10 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie }: {
     const finish = () => {
       setHistory((h) => [result, ...h].slice(0, HISTORY_LIMIT))
       setRolling(false)
-      vibrate()
+      vibrate(settings.vibration)
     }
-    if (prefersReducedMotion()) { finish(); return }
+    playDiceSound(settings.sound, Math.min(6, result.dice.length || 1))
+    if (prefersReducedMotion() || settings.mode === 'numbers') { finish(); return }
     setRolling(true)
     timer.current = window.setTimeout(finish, ROLL_MS)
   }
@@ -167,7 +168,9 @@ export function QuickRoll({ request, onAdvanced, dice, diceList, onNewDie }: {
               {last.dice.slice(0, 12).map((d, i) => (
                 <span key={i} className={`dres ${d.dropped ? 'dropped' : ''} ${d.success ? 'success' : ''}`} style={{ ['--c' as string]: DIE_COLOR[d.type] }}
                   title={d.type === 'custom' ? undefined : `${d.type}: ${d.rolls.join(' → ')}${d.dropped ? ' (descartado)' : ''}`}>
-                  {d.type === 'custom'
+                  {settings.mode === 'numbers' && d.type !== 'custom'
+                    ? <span className="numchip">{d.value}</span>
+                    : d.type === 'custom'
                     ? <FaceView face={(d.dieId && dice[d.dieId]?.faces[d.face ?? 0]) || { kind: 'blank' }} size={40} filled />
                     : <DieIcon kind={d.type} size={44} filled label={d.value} />}
                   {(d.rerolled || d.rolls.length > 1) && <span className="dmark" aria-hidden="true"><Icon name={d.rolls.length > (d.rerolled ? 2 : 1) ? 'burst' : 'reroll'} size={12} width={2.6} /></span>}

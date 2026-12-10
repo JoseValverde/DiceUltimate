@@ -25,6 +25,6 @@ Para iPhone y Android (más adelante): `npx cap add ios` / `npx cap add android`
 | P02 Tirada avanzada | Primera versión (sumar, mayores, menores, éxitos, repetir, explotar y contar símbolos) |
 | P03 Mi biblioteca | Primera versión (tiradas; los dados llegan con P04) |
 | P04 Editor de dado | Primera versión (número, 36 símbolos, imagen propia o en blanco) |
-| P12 Ajustes y themes | Pendiente |
-| P15 Apoyar el proyecto | Pendiente |
+| P12 Ajustes y themes | Primera versión (plano o solo números, apariencia, tapete, sonido, vibración, copia de seguridad) |
+| P14 Quitar anuncios | Pendiente (sustituye a P15 Apoyar, descartada el 10/12) |
 | P16 Importar pack | Primera versión (archivo, texto o enlace; formato en `docs/formato-pack.md`) |
