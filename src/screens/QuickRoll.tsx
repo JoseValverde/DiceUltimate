@@ -179,7 +179,8 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
       </header>
 
       <div className={`area ${rolling ? 'is-rolling' : ''}`} aria-live="polite">
-        {rolling ? (
+        {rolling && (
+          <div className="tumble-layer">
           <div className="tumble" aria-label={tr('quick.rolling')}>
             {rollingPool.slice(0, 4).map((t, i) => (
               <span key={t} className="tb" style={{ animationDelay: `${i * 60}ms`, color: DIE_COLOR[t] }}>
@@ -187,7 +188,10 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
               </span>
             ))}
           </div>
-        ) : last ? (
+          </div>
+        )}
+        <div className={`area-body ${rolling ? 'hidden' : ''}`}>
+        {last ? (
           <>
             {last.name && <div className="rname">{last.name}</div>}
             {symOnly && last.symbols ? <SymbolTally symbols={last.symbols} dice={dice} big /> : <div className="total">{succOnly ? last.successes : last.total}</div>}
@@ -231,6 +235,7 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
             <p>{tr('quick.pickText')}</p>
           </div>
         )}
+        </div>
       </div>
 
       <p className="hint">{count ? specFormula(current(), dice) : tr('quick.hint')}</p>

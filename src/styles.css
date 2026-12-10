@@ -58,6 +58,12 @@ button:disabled { cursor: default; }
 .formula { font-size: 13px; color: var(--muted); font-weight: 600; }
 .empty { color: var(--muted); }
 .tumble { display: flex; gap: 14px; }
+/* Al tirar, el resultado anterior se oculta sin dejar de ocupar su sitio: nada se mueve. */
+.area { position: relative; }
+.area-body { display: contents; }
+.quick .area { min-height: 272px; }
+.area-body.hidden > * { visibility: hidden; }
+.tumble-layer { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 1; }
 .tb { display: inline-flex; animation: tumble 700ms cubic-bezier(.2,.8,.3,1) both; filter: drop-shadow(0 0 10px currentColor); }
 @keyframes tumble { 0% { transform: translate(-90px,-40px) rotate(-200deg); opacity: 0; filter: blur(3px); } 70% { opacity: 1; filter: blur(0); } 100% { transform: none; } }
 @keyframes land { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
