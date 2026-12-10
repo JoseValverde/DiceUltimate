@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
+import { poolToSpec } from './advanced'
 import { collections, duplicateRoll, exportJson, filterRolls, isSavedRoll, makeRoll, thumb } from './library'
 
-const a = makeRoll({ name: 'Ataque con espada', collection: 'Mi campaña', pool: { d20: 2 }, modifier: 3 }, 1)
-const b = makeRoll({ name: 'Disparo de escuadra', collection: 'Wargame 40 mm', pool: { d6: 10 }, modifier: 0 }, 2)
-const c = makeRoll({ name: 'Iniciativa', collection: 'Mi campaña', pool: { d20: 1 }, modifier: 2 }, 3)
+const a = makeRoll({ name: 'Ataque con espada', collection: 'Mi campaña', spec: poolToSpec({ d20: 2 }, 3) }, 1)
+const b = makeRoll({ name: 'Disparo de escuadra', collection: 'Wargame 40 mm', spec: poolToSpec({ d6: 10 }, 0) }, 2)
+const c = makeRoll({ name: 'Iniciativa', collection: 'Mi campaña', spec: poolToSpec({ d20: 1 }, 2) }, 3)
 
 describe('biblioteca', () => {
   it('lista colecciones sin repetir', () => {
@@ -20,19 +21,18 @@ describe('biblioteca', () => {
     const d = duplicateRoll(a)
     expect(d.id).not.toBe(a.id)
     expect(d.name).toBe('Ataque con espada (copia)')
-    expect(d.pool).toEqual(a.pool)
+    expect(d.spec).toEqual(a.spec)
   })
   it('miniatura con el dado mayor', () => {
-    expect(thumb(makeRoll({ name: 'x', collection: '', pool: { d6: 1, d20: 1 }, modifier: 0 }))).toEqual({ type: 'd20', count: 2 })
+    expect(thumb(makeRoll({ name: 'x', collection: '', spec: poolToSpec({ d6: 1, d20: 1 }, 0) }))).toEqual({ type: 'd20', count: 2 })
   })
   it('valida datos guardados', () => {
     expect(isSavedRoll(a)).toBe(true)
-    expect(isSavedRoll({ ...a, pool: { d7: 1 } })).toBe(false)
-    expect(isSavedRoll({ ...a, pool: { d6: -1 } })).toBe(false)
+    expect(isSavedRoll({ ...a, spec: { groups: [{ type: 'd7' }], modifier: 0 } })).toBe(false)
   })
   it('exporta JSON sin ids internos', () => {
     const j = JSON.parse(exportJson([a]))
     expect(j.format).toBe('dice-rooms-pack')
-    expect(j.rolls[0]).toEqual({ name: 'Ataque con espada', collection: 'Mi campaña', pool: { d20: 2 }, modifier: 3 })
+    expect(j.rolls[0]).toEqual({ name: 'Ataque con espada', collection: 'Mi campaña', groups: poolToSpec({ d20: 2 }).groups, modifier: 3 })
   })
 })

@@ -1,12 +1,12 @@
 // Mi biblioteca: tiradas guardadas en el dispositivo (V1, sin servidor).
-import { READ_ORDER, diceCount, formula, type DieType, type Pool } from './dice'
+import { READ_ORDER, type DieType, type Pool } from './dice'
+import { isSpec, poolToSpec, specFormula, type Spec } from './advanced'
 
 export interface SavedRoll {
   id: string
   name: string
   collection: string
-  pool: Pool
-  modifier: number
+  spec: Spec
   createdAt: number
   updatedAt: number
 }
@@ -26,13 +26,23 @@ function isPool(p: unknown): p is Pool {
 export function isSavedRoll(x: unknown): x is SavedRoll {
   const r = x as SavedRoll
   return !!r && typeof r.id === 'string' && typeof r.name === 'string' && typeof r.collection === 'string'
-    && isPool(r.pool) && Number.isInteger(r.modifier)
+    && isSpec(r.spec)
+}
+
+/** Convierte datos antiguos (pool + modifier) al formato con grupos. */
+function migrate(x: unknown): unknown {
+  const r = x as { pool?: unknown; modifier?: unknown; spec?: unknown }
+  if (r && !r.spec && isPool(r.pool) && Number.isInteger(r.modifier)) {
+    const { pool, modifier, ...rest } = r as { pool: Pool; modifier: number }
+    return { ...rest, spec: poolToSpec(pool, modifier) }
+  }
+  return x
 }
 
 export function loadRolls(): SavedRoll[] {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? '[]')
-    return Array.isArray(data) ? data.filter(isSavedRoll) : []
+    return Array.isArray(data) ? data.map(migrate).filter(isSavedRoll) : []
   } catch {
     return []
   }
@@ -47,13 +57,12 @@ export function saveRolls(rolls: SavedRoll[]): boolean {
   }
 }
 
-export function makeRoll(input: { name: string; collection: string; pool: Pool; modifier: number }, now = Date.now()): SavedRoll {
+export function makeRoll(input: { name: string; collection: string; spec: Spec }, now = Date.now()): SavedRoll {
   return {
     id: newId(),
     name: input.name.trim().slice(0, NAME_MAX),
     collection: input.collection.trim().slice(0, COLLECTION_MAX),
-    pool: { ...input.pool },
-    modifier: input.modifier,
+    spec: { groups: input.spec.groups.map((g) => ({ ...g })), modifier: input.spec.modifier },
     createdAt: now,
     updatedAt: now,
   }
@@ -77,14 +86,15 @@ export function filterRolls(rolls: SavedRoll[], query: string, collection: strin
   const q = norm(query.trim())
   return rolls
     .filter((r) => collection === null || r.collection === collection)
-    .filter((r) => !q || norm(`${r.name} ${r.collection} ${formula(r.pool, r.modifier)}`).includes(q))
+    .filter((r) => !q || norm(`${r.name} ${r.collection} ${specFormula(r.spec)}`).includes(q))
     .sort((a, b) => b.updatedAt - a.updatedAt)
 }
 
 /** Dado principal (el de más caras) para la miniatura, y cuántos dados hay. */
 export function thumb(r: SavedRoll): { type: DieType; count: number } | null {
-  const type = READ_ORDER.find((t) => (r.pool[t] ?? 0) > 0)
-  return type ? { type, count: diceCount(r.pool) } : null
+  const types = new Set(r.spec.groups.map((g) => g.type))
+  const type = READ_ORDER.find((t) => types.has(t))
+  return type ? { type, count: r.spec.groups.reduce((n, g) => n + g.count, 0) } : null
 }
 
 /** JSON de una tirada, en el formato de pack que usará P16. */
@@ -92,6 +102,6 @@ export function exportJson(rolls: SavedRoll[]): string {
   return JSON.stringify({
     format: 'dice-rooms-pack',
     version: 1,
-    rolls: rolls.map(({ name, collection, pool, modifier }) => ({ name, collection, pool, modifier })),
+    rolls: rolls.map(({ name, collection, spec }) => ({ name, collection, groups: spec.groups, modifier: spec.modifier })),
   }, null, 2)
 }

@@ -1,14 +1,13 @@
 // P03 · Mi biblioteca. Todo se guarda en este dispositivo.
-import { useEffect, useMemo, useState } from 'react'
-import { collections as listCollections, duplicateRoll, exportJson, filterRolls, loadRolls, makeRoll, saveRolls, thumb, type SavedRoll } from '../lib/library'
-import { formula } from '../lib/dice'
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { collections as listCollections, duplicateRoll, exportJson, filterRolls, thumb, type SavedRoll } from '../lib/library'
+import { specFormula } from '../lib/advanced'
 import { DIE_COLOR, DieIcon } from '../components/DieIcon'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheet'
-import { RollForm, type RollDraft } from './RollForm'
 
 type Tab = 'rolls' | 'dice'
-type Modal = { kind: 'new' } | { kind: 'edit'; roll: SavedRoll } | { kind: 'menu'; roll: SavedRoll } | { kind: 'delete'; roll: SavedRoll } | { kind: 'pack' }
+type Modal = { kind: 'menu'; roll: SavedRoll } | { kind: 'delete'; roll: SavedRoll } | { kind: 'pack' }
 
 function download(name: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }))
@@ -21,26 +20,24 @@ function fileName(s: string) {
   return (s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tirada') + '.json'
 }
 
-export function Library({ onPlay }: { onPlay: (r: SavedRoll) => void }) {
-  const [rolls, setRolls] = useState<SavedRoll[]>(() => loadRolls())
+export function Library({ rolls, setRolls, saveFailed, onPlay, onEdit, onNew }: {
+  rolls: SavedRoll[]
+  setRolls: Dispatch<SetStateAction<SavedRoll[]>>
+  saveFailed: boolean
+  onPlay: (r: SavedRoll) => void
+  onEdit: (r: SavedRoll) => void
+  onNew: () => void
+}) {
   const [query, setQuery] = useState('')
   const [col, setCol] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('rolls')
   const [modal, setModal] = useState<Modal | null>(null)
-  const [saveFailed, setSaveFailed] = useState(false)
-
-  useEffect(() => { setSaveFailed(!saveRolls(rolls)) }, [rolls])
 
   const cols = useMemo(() => listCollections(rolls), [rolls])
   useEffect(() => { if (col !== null && !cols.includes(col)) setCol(null) }, [cols, col])
   const shown = useMemo(() => filterRolls(rolls, query, col), [rolls, query, col])
   const close = () => setModal(null)
 
-  const create = (d: RollDraft) => { setRolls((rs) => [makeRoll(d), ...rs]); close() }
-  const update = (id: string, d: RollDraft) => {
-    setRolls((rs) => rs.map((r) => r.id === id ? { ...r, ...makeRoll(d), id: r.id, createdAt: r.createdAt } : r))
-    close()
-  }
 
   const empty = rolls.length === 0
 
@@ -60,7 +57,7 @@ export function Library({ onPlay }: { onPlay: (r: SavedRoll) => void }) {
           </div>
           <h2>Tu biblioteca está vacía</h2>
           <p>Guarda aquí las tiradas y los dados de tus juegos. Todo se queda en este dispositivo.</p>
-          <button className="btn-primary wide" onClick={() => setModal({ kind: 'new' })}>Crear mi primera tirada</button>
+          <button className="btn-primary wide" onClick={() => onNew()}>Crear mi primera tirada</button>
           <button className="btn2 wide" onClick={() => setModal({ kind: 'pack' })}>Importar un pack (.json)</button>
           <button className="link" onClick={() => setModal({ kind: 'pack' })}>¿Qué es un pack?</button>
         </div>
@@ -93,9 +90,9 @@ export function Library({ onPlay }: { onPlay: (r: SavedRoll) => void }) {
                       {t && <DieIcon kind={t.type} size={38} filled label={t.type === 'd10' || t.type === 'd100' ? undefined : t.type.slice(1)} />}
                       {t && <span className="tbadge">×{t.count}</span>}
                     </span>
-                    <button className="card-main" onClick={() => setModal({ kind: 'edit', roll: r })}>
+                    <button className="card-main" onClick={() => onEdit(r)}>
                       <b>{r.name}</b>
-                      <span>{formula(r.pool, r.modifier)}{r.collection && ` · ${r.collection}`}</span>
+                      <span>{specFormula(r.spec)}{r.collection && ` · ${r.collection}`}</span>
                     </button>
                     <button className="ib" onClick={() => onPlay(r)} aria-label={`Tirar ${r.name}`}><Icon name="play" /></button>
                     <button className="ib" onClick={() => setModal({ kind: 'menu', roll: r })} aria-label={`Más opciones de ${r.name}`}><Icon name="more" /></button>
@@ -109,19 +106,17 @@ export function Library({ onPlay }: { onPlay: (r: SavedRoll) => void }) {
           )}
 
           <div className="foot">
-            <button className="btn2" onClick={() => setModal({ kind: 'new' })}>Nueva tirada</button>
+            <button className="btn2" onClick={() => onNew()}>Nueva tirada</button>
             <button className="btn2" disabled title="Llega con el editor de dados">Nuevo dado</button>
           </div>
         </>
       )}
 
-      {modal?.kind === 'new' && <RollForm collections={cols} onSave={create} onClose={close} />}
-      {modal?.kind === 'edit' && <RollForm initial={modal.roll} collections={cols} onSave={(d) => update(modal.roll.id, d)} onClose={close} />}
       {modal?.kind === 'menu' && (
         <Sheet title={modal.roll.name} onClose={close}>
           <div className="menu">
             <button onClick={() => { onPlay(modal.roll); close() }}><Icon name="play" />Usar</button>
-            <button onClick={() => setModal({ kind: 'edit', roll: modal.roll })}><Icon name="edit" />Editar o mover de colección</button>
+            <button onClick={() => { close(); onEdit(modal.roll) }}><Icon name="edit" />Editar o mover de colección</button>
             <button onClick={() => { setRolls((rs) => [duplicateRoll(modal.roll), ...rs]); close() }}><Icon name="copy" />Duplicar</button>
             <button onClick={() => { download(fileName(modal.roll.name), exportJson([modal.roll])); close() }}><Icon name="up" />Exportar a JSON</button>
             <button className="danger" onClick={() => setModal({ kind: 'delete', roll: modal.roll })}><Icon name="trash" />Borrar</button>

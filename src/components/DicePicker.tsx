@@ -50,15 +50,30 @@ export function DicePicker({ pool, onChange, showCustom = true }: { pool: Pool; 
   )
 }
 
-export function ModifierRow({ value, onChange, label = 'Modificador' }: { value: number; onChange: (n: number) => void; label?: string }) {
+export function Stepper({ label, value, min, max, onChange, format = String }: {
+  label: string; value: number; min: number; max: number; onChange: (n: number) => void; format?: (n: number) => string
+}) {
   return (
     <div className="modrow">
       <span>{label}</span>
       <span className="qty">
-        <button type="button" className="qb" onClick={() => onChange(clamp(value - 1, -MAX_MODIFIER, MAX_MODIFIER))} aria-label="Restar 1"><Icon name="minus" /></button>
-        <b>{signed(value)}</b>
-        <button type="button" className="qb" onClick={() => onChange(clamp(value + 1, -MAX_MODIFIER, MAX_MODIFIER))} aria-label="Sumar 1"><Icon name="plus" /></button>
+        <button type="button" className="qb" disabled={value <= min} onClick={() => onChange(clamp(value - 1, min, max))} aria-label={`${label}: restar 1`}><Icon name="minus" /></button>
+        <b aria-live="polite">{format(value)}</b>
+        <button type="button" className="qb" disabled={value >= max} onClick={() => onChange(clamp(value + 1, min, max))} aria-label={`${label}: sumar 1`}><Icon name="plus" /></button>
       </span>
     </div>
+  )
+}
+
+export function ModifierRow({ value, onChange, label = 'Modificador' }: { value: number; onChange: (n: number) => void; label?: string }) {
+  return <Stepper label={label} value={value} min={-MAX_MODIFIER} max={MAX_MODIFIER} onChange={onChange} format={signed} />
+}
+
+export function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} className="switchrow" onClick={() => onChange(!checked)}>
+      <span>{label}</span>
+      <span className={`switch ${checked ? 'on' : ''}`} aria-hidden="true"><span /></span>
+    </button>
   )
 }

@@ -22,7 +22,7 @@ Para iPhone y Android (más adelante): `npx cap add ios` / `npx cap add android`
 | Pantalla | Estado |
 |---|---|
 | P01 Tirada rápida | Primera versión |
-| P02 Tirada avanzada | Pendiente |
+| P02 Tirada avanzada | Primera versión (sumar, mayores, menores, éxitos, repetir, explotar; contar símbolos llega con P04) |
 | P03 Mi biblioteca | Primera versión (tiradas; los dados llegan con P04) |
 | P04 Editor de dado | Pendiente |
 | P12 Ajustes y themes | Pendiente |
