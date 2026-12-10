@@ -18,6 +18,8 @@ export interface RollResult {
   modifier: number
   dice: DieResult[]
   total: number
+  /** Nombre, si viene de una tirada guardada. */
+  name?: string
 }
 
 export const MAX_DICE_PER_TYPE = 99

@@ -11,7 +11,7 @@ Tiradas configurables para rol, wargames y juegos de mesa. La V1 funciona entera
 ```bash
 npm install
 npm run dev      # abre la app en el navegador
-npm test         # pruebas del motor de tiradas
+npm test         # pruebas del motor de tiradas y de la biblioteca
 npm run build    # genera la web en dist/
 ```
 
@@ -23,7 +23,7 @@ Para iPhone y Android (más adelante): `npx cap add ios` / `npx cap add android`
 |---|---|
 | P01 Tirada rápida | Primera versión |
 | P02 Tirada avanzada | Pendiente |
-| P03 Mi biblioteca | Pendiente |
+| P03 Mi biblioteca | Primera versión (tiradas; los dados llegan con P04) |
 | P04 Editor de dado | Pendiente |
 | P12 Ajustes y themes | Pendiente |
 | P15 Apoyar el proyecto | Pendiente |

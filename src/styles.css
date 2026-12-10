@@ -112,3 +112,71 @@ button:disabled { cursor: default; }
 @media (hover: hover) {
   .tile-add:hover:not(:disabled), .qb:hover, .hchip:hover, .nav button:hover { filter: brightness(1.15); }
 }
+
+/* P01 estados */
+.pick { text-align: center; padding: 24px 8px; }
+.pick h2 { font: 800 28px/1.15 var(--font-display); color: var(--bright); }
+.pick p { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.rname { font: 700 15px var(--font-display); color: var(--lilac-soft); }
+.cta.busy:disabled { background: color-mix(in srgb, var(--cta) 75%, var(--ground)); color: var(--cta-ink); }
+
+/* P03 Mi biblioteca */
+.icon-pill { display: inline-flex; align-items: center; gap: 8px; }
+.search { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 14px; border-radius: 12px; background: var(--surface); color: var(--muted); }
+.search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--text); font: inherit; outline: none; }
+.search:focus-within { outline: 2px solid var(--bright); }
+.search input::placeholder { color: var(--muted); }
+.chips { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px; }
+.chip { flex: none; height: 40px; padding: 0 16px; border-radius: 999px; background: var(--surface); color: var(--lilac-soft); font-size: 13px; font-weight: 600; white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.chip.on { background: var(--text); color: var(--ground); }
+.seg { display: flex; padding: 4px; border-radius: 16px; background: var(--surface); }
+.seg button { flex: 1; height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg button.on { background: var(--raised); color: var(--text); }
+.list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.card { display: flex; align-items: center; gap: 4px; background: var(--surface); border-radius: 20px; padding: 10px 6px 10px 12px; min-height: 76px; }
+.thumb { position: relative; width: 54px; height: 54px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--soft); }
+.tbadge { position: absolute; right: -4px; bottom: -4px; min-width: 22px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--text); color: var(--ground); font: 700 12px/18px var(--font-body); text-align: center; }
+.card-main { flex: 1; min-width: 0; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 4px 8px; min-height: 44px; justify-content: center; }
+.card-main b { font: 700 17px/1.25 var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-main span { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ib { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; color: var(--lilac-soft); }
+.none { color: var(--muted); padding: 16px 4px; font-size: 14px; }
+.foot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.btn2 { height: 52px; border-radius: 16px; background: var(--soft); font: 600 16px var(--font-display); }
+.btn2:disabled { color: var(--dim); }
+.btn-primary { height: 52px; border-radius: 16px; background: var(--cta); color: var(--cta-ink); font: 800 17px var(--font-display); }
+.btn-danger { height: 52px; border-radius: 16px; background: var(--error-surface, #3A1F2A); color: #FF8A96; box-shadow: inset 0 0 0 1.5px #FF8A96; font: 700 16px var(--font-display); }
+.wide { width: 100%; }
+.link { color: #9AD8FF; text-decoration: underline; font-size: 13px; min-height: 44px; }
+.error { background: #3A1F2A; border: 1.5px solid #FF8A96; border-radius: 16px; padding: 12px 14px; font-size: 13px; }
+
+.empty-lib { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px; padding: 32px 8px 0; }
+.empty-lib .ill { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.empty-lib h2 { font: 800 24px/1.2 var(--font-display); }
+.empty-lib p { color: var(--muted); max-width: 300px; margin-bottom: 12px; }
+
+/* Hojas y formularios */
+.scrim { position: fixed; inset: 0; z-index: 50; background: rgba(10, 6, 14, .6); display: flex; align-items: flex-end; justify-content: center; animation: fade-in 150ms; }
+.sheet { width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: var(--ground); border-radius: 24px 24px 0 0;
+  padding: 12px 20px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; outline: none; animation: rise 200ms ease-out; }
+.sheet-hd { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sheet-hd h2 { font: 800 22px/1.2 var(--font-display); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sheet-text { color: var(--muted); }
+@keyframes fade-in { from { opacity: 0 } }
+@keyframes rise { from { transform: translateY(40px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .scrim, .sheet { animation: none; } }
+@media (min-width: 768px) { .scrim { align-items: center; } .sheet { border-radius: 24px; } }
+.form { display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field > span { font-size: 13px; font-weight: 600; color: var(--lilac-soft); }
+.field i { font-style: normal; color: var(--muted); font-weight: 400; }
+.field input { height: 46px; border-radius: 12px; border: 0; background: var(--surface); color: var(--text); font: inherit; padding: 0 14px; }
+.field input::placeholder { color: var(--dim); }
+.field input[aria-invalid=true] { box-shadow: inset 0 0 0 1.5px #FF8A96; }
+.ferr { font-style: normal; font-size: 13px; color: #FF8A96; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu { display: flex; flex-direction: column; }
+.menu button { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 8px; border-radius: 12px; font-size: 16px; text-align: left; }
+.menu button svg { color: var(--lilac-soft); }
+.menu .danger, .menu .danger svg { color: #FF8A96; }
+@media (hover: hover) { .menu button:hover, .ib:hover, .chip:hover, .btn2:hover:not(:disabled) { background-color: var(--raised); } }

@@ -6,6 +6,15 @@ const PATHS = {
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   trash: <path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />,
+  play: <polygon points="8,5 19,12 8,19" />,
+  more: <><circle cx="5" cy="12" r="1.3" /><circle cx="12" cy="12" r="1.3" /><circle cx="19" cy="12" r="1.3" /></>,
+  search: <><circle cx="11" cy="11" r="6" /><path d="M16 16l4 4" /></>,
+  down: <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />,
+  up: <path d="M12 15V4M7 9l5-5 5 5M5 20h14" />,
+  back: <path d="M15 5l-7 7 7 7" />,
+  edit: <path d="M4 20h4L19 9l-4-4L4 16z" />,
+  x: <path d="M6 6l12 12M18 6L6 18" />,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,
 } as const
 
 export type IconName = keyof typeof PATHS
