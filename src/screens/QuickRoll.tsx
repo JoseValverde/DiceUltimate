@@ -243,6 +243,16 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
       </button>
 
       <p className="hint">{count ? specFormula(current(), dice) : tr('quick.hint')}</p>
+      {history.length > 0 && (
+        <div className="hist" aria-label={tr('quick.history')}>
+          {history.slice(0, 6).map((r) => (
+            <button key={r.id} className="hchip" onClick={() => rollSpecNow(r.spec, r.name)} aria-label={tr('quick.repeat', { name: r.name ?? specFormula(r.spec, dice) })}>
+              {[...new Set(r.spec.groups.map((g) => g.type))].slice(0, 3).map((t) => <DieIcon key={t} kind={t} size={18} filled />)}
+              <span>{onlySymbols(r.spec) ? (r.symbols?.[0] ? `${r.symbols[0].count} ${r.symbols[0].label}` : '—') : onlySuccesses(r.spec) ? tr('quick.succShort', { n: r.successes ?? 0 }) : `${r.spec.modifier ? `${signed(r.spec.modifier)} · ` : ''}${r.total}`}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <DicePicker pool={pool} onChange={setPool} onCustom={() => setMySheet(true)}
         mine={mine ? { name: dice[mine.dieId].name, count: mine.count } : null}
         onMineMinus={() => setMine(mine && mine.count > 1 ? { ...mine, count: mine.count - 1 } : null)} />
@@ -260,16 +270,6 @@ export function QuickRoll({ request, pick, onAdvanced, dice, diceList, onNewDie,
       <ModifierRow label={tr('quick.bonusAll')} value={modifier} onChange={setModifier} />
 
 
-      {history.length > 0 && (
-        <div className="hist" aria-label={tr('quick.history')}>
-          {history.slice(0, 6).map((r) => (
-            <button key={r.id} className="hchip" onClick={() => rollSpecNow(r.spec, r.name)} aria-label={tr('quick.repeat', { name: r.name ?? specFormula(r.spec, dice) })}>
-              {[...new Set(r.spec.groups.map((g) => g.type))].slice(0, 3).map((t) => <DieIcon key={t} kind={t} size={18} filled />)}
-              <span>{onlySymbols(r.spec) ? (r.symbols?.[0] ? `${r.symbols[0].count} ${r.symbols[0].label}` : '—') : onlySuccesses(r.spec) ? tr('quick.succShort', { n: r.successes ?? 0 }) : `${r.spec.modifier ? `${signed(r.spec.modifier)} · ` : ''}${r.total}`}</span>
-            </button>
-          ))}
-        </div>
-      )}
       {mySheet && (
         <MyDiceSheet dice={diceList} current={mine} onClose={() => setMySheet(false)} onNew={() => { setMySheet(false); onNewDie() }}
           onPick={(d, n) => { setMySheet(false); setMine({ dieId: d.id, count: n }) }} />
